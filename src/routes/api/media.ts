@@ -13,21 +13,27 @@ export const Route = createFileRoute("/api/media")({
           return new Response("Unauthorized", { status: 401 });
         }
 
-        const path = new URL(request.url).searchParams.get("path");
+        const url = new URL(request.url);
+        const path = url.searchParams.get("path");
         if (!path || !path.startsWith(`${auth.userId}/`) || path.includes("..")) {
           return new Response("Forbidden", { status: 403 });
         }
+        const isDownload = url.searchParams.get("download") === "1";
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const { data, error } = await supabaseAdmin.storage.from("media").download(path);
         if (error || !data) return new Response("Not found", { status: 404 });
 
-        return new Response(data, {
-          headers: {
-            "Content-Type": data.type || "application/octet-stream",
-            "Cache-Control": "private, max-age=3600",
-          },
-        });
+        const headers: Record<string, string> = {
+          "Content-Type": data.type || "application/octet-stream",
+          "Cache-Control": "private, max-age=3600",
+        };
+        if (isDownload) {
+          const name = path.split("/").pop() ?? "archivo";
+          headers["Content-Disposition"] = `attachment; filename="${name.replace(/[^\w.\- ]+/g, "_")}"`;
+        }
+
+        return new Response(data, { headers });
       },
     },
   },

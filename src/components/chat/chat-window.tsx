@@ -2,7 +2,7 @@ import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { FileText, X } from "lucide-react";
+import { FileText, FileCode2, Download, X } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -31,7 +31,7 @@ const SUGGESTIONS = [
   "¡Hola causa! ¿Qué puedes hacer? 👋",
   "Búscame las noticias de videojuegos de hoy 🎮",
   "Genera una imagen de un capybara tomando café ☕",
-  "Hazme un video de un atardecer en la playa 🌅",
+  "Créame un documento Word sobre la historia del Perú 📄",
 ];
 
 function AttachmentPreview() {
@@ -123,7 +123,7 @@ export function ChatWindow({
             <ConversationEmptyState
               icon={<img src={causaLogo} alt="Causa" className="size-20" width={80} height={80} />}
               title="¡Hola, causa! 👋"
-              description="Pregúntame lo que sea: puedo buscar en la web, crear imágenes y videos, y analizar tus archivos 😄"
+              description="Pregúntame lo que sea: busco en la web, creo imágenes, videos, documentos y archivos, y analizo tus archivos 😄"
             >
               <div className="mt-6 grid w-full max-w-lg grid-cols-1 gap-2 sm:grid-cols-2">
                 {SUGGESTIONS.map((s) => (
@@ -239,6 +239,29 @@ export function ChatWindow({
                       </div>
                     );
                   }
+                  if (part.type === "tool-generate_file") {
+                    const output = part.output as
+                      | { path?: string; filename?: string; sizeBytes?: number; kind?: string }
+                      | undefined;
+                    if (output?.path) {
+                      return (
+                        <GeneratedFileCard
+                          key={i}
+                          output={output as { path: string; filename: string; sizeBytes?: number; kind?: string }}
+                          token={token}
+                        />
+                      );
+                    }
+                    return (
+                      <Tool key={i} defaultOpen={false}>
+                        <ToolHeader type={part.type} state={part.state} title="Creando archivo" />
+                        <ToolContent>
+                          <ToolInput input={part.input} />
+                          <ToolOutput output={undefined} errorText={part.errorText} />
+                        </ToolContent>
+                      </Tool>
+                    );
+                  }
                   return null;
                 })}
               </MessageContent>
@@ -298,5 +321,67 @@ function AttachButton() {
     >
       📎 Subir imagen o PDF
     </button>
+  );
+}
+
+function formatBytes(n?: number) {
+  if (!n || n <= 0) return null;
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+  return `${(n / 1024 / 1024).toFixed(1)} MB`;
+}
+
+function GeneratedFileCard({
+  output,
+  token,
+}: {
+  output: { path: string; filename: string; sizeBytes?: number; kind?: string };
+  token: string | null;
+}) {
+  const isHtml = output.kind === "html";
+  const [showPreview, setShowPreview] = useState(false);
+  const href = `/api/media?path=${encodeURIComponent(output.path)}&token=${encodeURIComponent(token ?? "")}&download=1`;
+  const Icon = isHtml || output.kind === "plain" ? FileCode2 : FileText;
+
+  return (
+    <div className="mt-2 w-full max-w-md rounded-2xl border bg-card shadow-sm">
+      <div className="flex items-center gap-3 px-4 py-3">
+        <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent">
+          <Icon className="size-5 text-primary" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-medium">{output.filename}</p>
+          <p className="text-xs text-muted-foreground">
+            Archivo listo {formatBytes(output.sizeBytes) ? `· ${formatBytes(output.sizeBytes)}` : ""}
+          </p>
+        </div>
+        {isHtml && (
+          <button
+            type="button"
+            onClick={() => setShowPreview((v) => !v)}
+            className="rounded-full border px-3 py-1.5 text-xs font-medium transition-colors hover:bg-accent"
+          >
+            {showPreview ? "Ocultar" : "Ver previa"}
+          </button>
+        )}
+        <a
+          href={href}
+          download={output.filename}
+          className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground transition-opacity hover:opacity-90"
+        >
+          <Download className="size-3.5" />
+          Descargar
+        </a>
+      </div>
+      {isHtml && showPreview && (
+        <iframe
+          title={`Vista previa de ${output.filename}`}
+          src={href.replace("&download=1", "")}
+          className="h-96 w-full rounded-b-2xl border-t bg-background"
+          sandbox="allow-same-origin"
+          loading="lazy"
+        />
+      )}
+    </div>
   );
 }

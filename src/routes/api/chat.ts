@@ -14,6 +14,7 @@ import {
   SYSTEM_PROMPT,
   withLovableAiGatewayRunIdHeader,
 } from "@/lib/chat.server";
+import { generateFileToStorage } from "@/lib/file-generation.server";
 
 export const Route = createFileRoute("/api/chat")({
   server: { handlers: { POST: ({ request }) => handleChat(request) } },
@@ -88,6 +89,16 @@ async function handleChat(request: Request) {
           prompt: z.string().describe("Detailed English image prompt"),
         }),
         execute: async ({ prompt }) => generateImageToStorage(auth.userId, threadId, prompt),
+      }),
+      generate_file: tool({
+        description:
+          "Crea un archivo real y descargable para el usuario: Word (.docx), PDF, HTML (con vista previa), texto, CSV, Markdown, JSON, código o cualquier formato de texto. Elige un nombre de archivo claro en español (o el idioma del usuario). Para .docx y .pdf escribe el contenido en Markdown simple: títulos con #, listas con -, tablas con |. Para HTML puedes escribir el HTML completo o contenido en Markdown.",
+        inputSchema: z.object({
+          filename: z.string().describe("Nombre del archivo con su extensión, por ejemplo: informe-ventas.docx"),
+          title: z.string().describe("Título corto y legible del documento"),
+          content: z.string().describe("Contenido completo del archivo. Para docx/pdf/html usa Markdown simple (# títulos, - listas, | tablas |, **negrita**). Para otros formatos, el contenido exacto del archivo."),
+        }),
+        execute: async (input) => generateFileToStorage(auth.userId, threadId, input),
       }),
       generate_video: tool({
         description:

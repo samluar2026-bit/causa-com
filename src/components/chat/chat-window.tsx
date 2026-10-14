@@ -2,7 +2,7 @@ import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Globe, ImageIcon, VideoIcon, FileText, X } from "lucide-react";
+import { Globe, FileText, X } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -187,7 +187,6 @@ export function ChatWindow({
                           type={part.type}
                           state={part.state}
                           title="Búsqueda web"
-                          icon={<Globe className="size-4" />}
                         />
                         <ToolContent>
                           <ToolInput input={part.input} />
@@ -205,7 +204,6 @@ export function ChatWindow({
                             type={part.type}
                             state={part.state}
                             title="Generación de imagen"
-                            icon={<ImageIcon className="size-4" />}
                           />
                           <ToolContent>
                             <ToolInput input={part.input} />
@@ -232,7 +230,6 @@ export function ChatWindow({
                             type={part.type}
                             state={part.state}
                             title="Generación de video"
-                            icon={<VideoIcon className="size-4" />}
                           />
                           <ToolContent>
                             <ToolInput input={part.input} />

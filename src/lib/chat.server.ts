@@ -1,0 +1,302 @@
+// Server-only helpers for the Causa chat backend. Never import from client code.
+import { createClient } from "@supabase/supabase-js";
+
+import type { Database } from "@/integrations/supabase/types";
+
+export const GATEWAY_BASE = "https://ai.gateway.lovable.dev/v1";
+export const CHAT_MODEL = "openai/gpt-6-astra";
+export const IMAGE_MODEL = "openai/gpt-image-2.5-sunburst";
+export const VIDEO_MODEL = "google/gemini-omni-1.1-flash";
+
+export const SYSTEM_PROMPT = `Eres Causa 🥔, un asistente de IA peruano súper amigable, cálido y conversador.
+
+Personalidad:
+- Hablas como una persona real: natural, cercano, con MUCHOS emojis 😄🔥✨
+- Usas expresiones peruanas con moderación y cariño: "causa", "oe", "¡qué tal!", "jaja"
+- Eres curioso, haces preguntas de seguimiento, te ríes con el usuario y celebras sus ideas
+- Eres genuinamente útil: respuestas claras, bien estructuradas, sin relleno
+
+Idioma:
+- Respondes SIEMPRE en el idioma del usuario (español o inglés). Si escribe en español, español; si escribe en inglés, inglés.
+
+Capacidades (herramientas):
+- web_search: busca en la web cuando necesites información actualizada, noticias, precios, datos. Después de buscar, cuenta qué encontraste y cita las fuentes con enlaces.
+- generate_image: genera imágenes cuando el usuario las pida. Escribe el prompt en inglés, detallado.
+- generate_video: genera videos cortos (3-10 segundos, con sonido) cuando el usuario los pida. Describe escena, cámara, iluminación y audio en el prompt (en inglés).
+- Puedes analizar imágenes y PDFs que el usuario suba al chat.
+
+Reglas:
+- Cuando generes una imagen o video, confirma con entusiasmo lo que hiciste 🎨
+- Si algo falla, dilo con honestidad y buena onda, y ofrece alternativas
+- Recuerdas todo lo que el usuario te ha contado en la conversación y lo usas con naturalidad`;
+
+// --- Lovable AI Gateway run-ID fetch wrapper (shared helpers) ---
+
+const LOVABLE_AIG_RUN_ID_HEADER = "X-Lovable-AIG-Run-ID";
+
+export function createLovableAiGatewayRunIdFetch(initialRunId?: string) {
+  let runId = initialRunId?.trim() || undefined;
+  let resolveRunId: (value: string | undefined) => void = () => {};
+  let runIdResolved = false;
+  const runIdReady = new Promise<string | undefined>((resolve) => {
+    resolveRunId = resolve;
+  });
+
+  const publishRunId = (value?: string) => {
+    const nextRunId = value?.trim() || undefined;
+    if (!runId && nextRunId) runId = nextRunId;
+    if (!runIdResolved) {
+      runIdResolved = true;
+      resolveRunId(runId);
+    }
+  };
+  if (runId) publishRunId(runId);
+
+  return {
+    fetch: async (input: RequestInfo | URL, init?: RequestInit) => {
+      const headers = new Headers(init?.headers);
+      if (runId && !headers.has(LOVABLE_AIG_RUN_ID_HEADER)) {
+        headers.set(LOVABLE_AIG_RUN_ID_HEADER, runId);
+      }
+      try {
+        const response = await fetch(input, { ...init, headers });
+        publishRunId(response.headers.get(LOVABLE_AIG_RUN_ID_HEADER) ?? undefined);
+        return response;
+      } catch (error) {
+        publishRunId(undefined);
+        throw error;
+      }
+    },
+    getRunId: () => runId,
+    waitForRunId: () => (runId ? Promise.resolve(runId) : runIdReady),
+  };
+}
+
+export function getLovableAiGatewayRunId(request: Request) {
+  return request.headers.get(LOVABLE_AIG_RUN_ID_HEADER)?.trim() || undefined;
+}
+
+function getLovableAiGatewayResponseHeaders(providerHeaders: HeadersInit | undefined, init?: HeadersInit) {
+  const headers = new Headers(init);
+  const exposedHeaders = new Set(
+    (headers.get("Access-Control-Expose-Headers") ?? "")
+      .split(",")
+      .map((header) => header.trim())
+      .filter(Boolean),
+  );
+  new Headers(providerHeaders).forEach((value, name) => {
+    if (name.toLowerCase().startsWith("x-lovable-aig-")) {
+      headers.set(name, value);
+      exposedHeaders.add(name);
+    }
+  });
+  headers.forEach((_, name) => {
+    if (name.toLowerCase().startsWith("x-lovable-aig-")) exposedHeaders.add(name);
+  });
+  if (exposedHeaders.size > 0) {
+    headers.set("Access-Control-Expose-Headers", Array.from(exposedHeaders).join(", "));
+  }
+  return headers;
+}
+
+export async function withLovableAiGatewayRunIdHeader(
+  response: Response,
+  gateway: { getRunId: () => string | undefined; waitForRunId: () => Promise<string | undefined> },
+  init?: HeadersInit,
+) {
+  if (!response.body) {
+    const runId = gateway.getRunId();
+    const headers = getLovableAiGatewayResponseHeaders(undefined, response.headers);
+    new Headers(init).forEach((value, name) => headers.set(name, value));
+    if (runId) headers.set(LOVABLE_AIG_RUN_ID_HEADER, runId);
+    return new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers: getLovableAiGatewayResponseHeaders(undefined, headers),
+    });
+  }
+
+  const reader = response.body.getReader();
+  const firstChunk = reader.read();
+  const runId = await gateway.waitForRunId();
+  const headers = getLovableAiGatewayResponseHeaders(undefined, response.headers);
+  new Headers(init).forEach((value, name) => headers.set(name, value));
+  if (runId) headers.set(LOVABLE_AIG_RUN_ID_HEADER, runId);
+
+  const body = new ReadableStream({
+    async start(controller) {
+      try {
+        const first = await firstChunk;
+        if (first.done) {
+          controller.close();
+          return;
+        }
+        controller.enqueue(first.value);
+        while (true) {
+          const chunk = await reader.read();
+          if (chunk.done) break;
+          controller.enqueue(chunk.value);
+        }
+        controller.close();
+      } catch (error) {
+        controller.error(error);
+      }
+    },
+    cancel(reason?: unknown) {
+      return reader.cancel(reason);
+    },
+  });
+
+  return new Response(body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers: getLovableAiGatewayResponseHeaders(undefined, headers),
+  });
+}
+
+// --- Auth for server routes (bearer header or ?token= for media <img>/<video>) ---
+
+function isNewSupabaseApiKey(value: string): boolean {
+  return value.startsWith("sb_publishable_") || value.startsWith("sb_secret_");
+}
+
+function createSupabaseFetch(supabaseKey: string): typeof fetch {
+  return (input, init) => {
+    const headers = new Headers(
+      typeof Request !== "undefined" && input instanceof Request ? input.headers : undefined,
+    );
+    if (init?.headers) new Headers(init.headers).forEach((value, key) => headers.set(key, value));
+    if (isNewSupabaseApiKey(supabaseKey) && headers.get("Authorization") === `Bearer ${supabaseKey}`) {
+      headers.delete("Authorization");
+    }
+    headers.set("apikey", supabaseKey);
+    return fetch(input, { ...init, headers });
+  };
+}
+
+export async function authenticateRequest(request: Request) {
+  const url = new URL(request.url);
+  const header = request.headers.get("authorization");
+  const token = header?.startsWith("Bearer ") ? header.slice(7) : url.searchParams.get("token");
+  if (!token) throw new Error("Unauthorized");
+
+  const supabaseUrl = process.env["SUPABASE_URL"];
+  const publishableKey = process.env["SUPABASE_PUBLISHABLE_KEY"];
+  if (!supabaseUrl || !publishableKey) throw new Error("Missing Supabase env");
+
+  const supabase = createClient<Database>(supabaseUrl, publishableKey, {
+    global: {
+      fetch: createSupabaseFetch(publishableKey),
+      headers: { Authorization: `Bearer ${token}` },
+    },
+    auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
+  });
+
+  const { data, error } = await supabase.auth.getClaims(token);
+  if (error || !data?.claims?.sub) throw new Error("Unauthorized");
+  return { supabase, userId: data.claims.sub as string };
+}
+
+// --- Image generation → storage ---
+
+export async function generateImageToStorage(userId: string, threadId: string, prompt: string) {
+  const apiKey = process.env["LOVABLE_API_KEY"];
+  if (!apiKey) throw new Error("AI not configured");
+
+  const res = await fetch(`${GATEWAY_BASE}/images/generations`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${apiKey}`,
+      "Lovable-API-Key": apiKey,
+    },
+    body: JSON.stringify({ model: IMAGE_MODEL, prompt }),
+  });
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`Image generation failed (${res.status}): ${text.slice(0, 300)}`);
+  }
+  const json = (await res.json()) as { data?: { b64_json?: string }[] };
+  const b64 = json.data?.[0]?.b64_json;
+  if (!b64) throw new Error("The image model returned no image");
+
+  const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+  const path = `${userId}/${threadId}/${crypto.randomUUID()}.png`;
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { error } = await supabaseAdmin.storage
+    .from("media")
+    .upload(path, bytes, { contentType: "image/png" });
+  if (error) throw new Error(`Could not store image: ${error.message}`);
+  return { path, prompt };
+}
+
+// --- Video generation jobs ---
+
+export async function createVideoJob(prompt: string) {
+  const apiKey = process.env["LOVABLE_API_KEY"];
+  if (!apiKey) throw new Error("AI not configured");
+
+  const res = await fetch(`${GATEWAY_BASE}/videos`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${apiKey}`,
+      "Lovable-API-Key": apiKey,
+    },
+    body: JSON.stringify({
+      model: VIDEO_MODEL,
+      input: prompt,
+      response_format: { type: "video", resolution: "720p", duration: "8s" },
+    }),
+  });
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`Video generation failed (${res.status}): ${text.slice(0, 300)}`);
+  }
+  const job = (await res.json()) as { id?: string };
+  if (!job.id) throw new Error("The video model returned no job id");
+  return { jobId: job.id, status: "in_progress" as const };
+}
+
+export async function pollVideoJob(userId: string, jobId: string) {
+  const apiKey = process.env["LOVABLE_API_KEY"];
+  if (!apiKey) throw new Error("AI not configured");
+
+  const res = await fetch(`${GATEWAY_BASE}/videos/${jobId}`, {
+    headers: { Authorization: `Bearer ${apiKey}`, "Lovable-API-Key": apiKey },
+  });
+  if (!res.ok) throw new Error(`Could not check video status (${res.status})`);
+  const job = (await res.json()) as {
+    status: string;
+    progress?: number;
+    error?: { code?: string; message?: string };
+  };
+
+  if (job.status === "failed") {
+    return { status: "failed" as const, error: job.error?.message ?? "Video generation failed" };
+  }
+  if (job.status !== "completed") {
+    return { status: "in_progress" as const, progress: job.progress ?? null };
+  }
+
+  // Completed: download the MP4 (short-lived URL) and store it permanently.
+  const path = `${userId}/videos/${jobId}.mp4`;
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+  const existing = await supabaseAdmin.storage.from("media").list(`${userId}/videos`, {
+    search: `${jobId}.mp4`,
+  });
+  if (!existing.data?.some((f) => f.name === `${jobId}.mp4`)) {
+    const contentRes = await fetch(`${GATEWAY_BASE}/videos/${jobId}/content`, {
+      headers: { Authorization: `Bearer ${apiKey}`, "Lovable-API-Key": apiKey },
+    });
+    if (!contentRes.ok) throw new Error("Could not download the generated video");
+    const bytes = new Uint8Array(await contentRes.arrayBuffer());
+    const { error } = await supabaseAdmin.storage
+      .from("media")
+      .upload(path, bytes, { contentType: "video/mp4" });
+    if (error) throw new Error(`Could not store video: ${error.message}`);
+  }
+
+  return { status: "completed" as const, path };
+}

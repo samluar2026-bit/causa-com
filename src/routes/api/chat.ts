@@ -1,0 +1,141 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { createOpenAI } from "@ai-sdk/openai";
+import { convertToModelMessages, streamText, tool, type UIMessage } from "ai";
+import { z } from "zod";
+
+import {
+  authenticateRequest,
+  CHAT_MODEL,
+  createLovableAiGatewayRunIdFetch,
+  createVideoJob,
+  GATEWAY_BASE,
+  generateImageToStorage,
+  getLovableAiGatewayRunId,
+  SYSTEM_PROMPT,
+  withLovableAiGatewayRunIdHeader,
+} from "@/lib/chat.server";
+
+export const Route = createFileRoute("/api/chat")({
+  server: { handlers: { POST: ({ request }) => handleChat(request) } },
+});
+
+async function handleChat(request: Request) {
+  let auth: Awaited<ReturnType<typeof authenticateRequest>>;
+  try {
+    auth = await authenticateRequest(request);
+  } catch {
+    return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401 });
+  }
+
+  const apiKey = process.env["LOVABLE_API_KEY"];
+  if (!apiKey) {
+    return new Response(JSON.stringify({ error: "AI not configured" }), { status: 500 });
+  }
+
+  let body: { messages?: UIMessage[]; threadId?: string };
+  try {
+    body = await request.json();
+  } catch {
+    return new Response(JSON.stringify({ error: "Invalid body" }), { status: 400 });
+  }
+  const { messages, threadId } = body;
+  if (!Array.isArray(messages) || !threadId) {
+    return new Response(JSON.stringify({ error: "Missing messages or threadId" }), {
+      status: 400,
+    });
+  }
+
+  // Verify the thread belongs to this user (RLS also applies).
+  const { data: thread } = await auth.supabase
+    .from("threads")
+    .select("id, title")
+    .eq("id", threadId)
+    .single();
+  if (!thread) {
+    return new Response(JSON.stringify({ error: "Thread not found" }), { status: 404 });
+  }
+
+  const runIdFetch = createLovableAiGatewayRunIdFetch(getLovableAiGatewayRunId(request));
+  const openai = createOpenAI({
+    baseURL: GATEWAY_BASE,
+    apiKey,
+    headers: { "Lovable-API-Key": apiKey, "X-Lovable-AIG-SDK": "vercel-ai-sdk" },
+    fetch: runIdFetch.fetch,
+  });
+
+  const modelMessages = await convertToModelMessages(messages);
+
+  const result = streamText({
+    model: openai.responses(CHAT_MODEL),
+    system: SYSTEM_PROMPT,
+    messages: modelMessages,
+    abortSignal: request.signal,
+    providerOptions: {
+      openai: {
+        store: false,
+        forceReasoning: true,
+        reasoningEffort: "medium",
+        reasoningSummary: "auto",
+        include: ["reasoning.encrypted_content"],
+      },
+    },
+    tools: {
+      web_search: openai.tools.webSearch(),
+      generate_image: tool({
+        description:
+          "Genera una imagen a partir de una descripción. Escribe el prompt en inglés, con detalle de estilo, composición e iluminación.",
+        inputSchema: z.object({
+          prompt: z.string().describe("Detailed English image prompt"),
+        }),
+        execute: async ({ prompt }) => generateImageToStorage(auth.userId, threadId, prompt),
+      }),
+      generate_video: tool({
+        description:
+          "Genera un video corto (3-10 segundos, con sonido) a partir de una descripción. Escribe el prompt en inglés describiendo escena, cámara, iluminación y audio.",
+        inputSchema: z.object({
+          prompt: z.string().describe("Detailed English video prompt"),
+        }),
+        execute: async ({ prompt }) => createVideoJob(prompt),
+      }),
+    },
+  });
+
+  return withLovableAiGatewayRunIdHeader(
+    result.toUIMessageStreamResponse({
+      originalMessages: messages,
+      sendReasoning: true,
+      onFinish: async ({ responseMessage }) => {
+        try {
+          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+          const rows: { thread_id: string; user_id: string; data: unknown }[] = [];
+
+          const lastUser = [...messages].reverse().find((m) => m.role === "user");
+          if (lastUser) {
+            rows.push({ thread_id: threadId, user_id: auth.userId, data: lastUser });
+          }
+          rows.push({ thread_id: threadId, user_id: auth.userId, data: responseMessage });
+
+          const { error } = await supabaseAdmin.from("messages").insert(rows as never);
+          if (error) console.error("Failed to persist messages:", error.message);
+
+          // Title the thread from the first user message.
+          if (thread.title === "Nuevo chat" && lastUser) {
+            const textPart = lastUser.parts?.find((p) => p.type === "text");
+            const title =
+              textPart && "text" in textPart
+                ? textPart.text.slice(0, 60) || "Nuevo chat"
+                : "Nuevo chat";
+            await supabaseAdmin.from("threads").update({ title }).eq("id", threadId);
+          }
+          await supabaseAdmin
+            .from("threads")
+            .update({ updated_at: new Date().toISOString() })
+            .eq("id", threadId);
+        } catch (err) {
+          console.error("Message persistence error:", err);
+        }
+      },
+    }),
+    runIdFetch,
+  );
+}

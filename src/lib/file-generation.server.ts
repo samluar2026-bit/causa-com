@@ -64,7 +64,7 @@ function parseMarkdown(text: string): MdBlock[] {
   let i = 0;
 
   while (i < lines.length) {
-    const line = lines[i];
+    const line = lines[i] ?? "";
     const trimmed = line.trim();
 
     if (!trimmed) {
@@ -74,7 +74,7 @@ function parseMarkdown(text: string): MdBlock[] {
 
     const heading = /^(#{1,6})\s+(.*)$/.exec(trimmed);
     if (heading) {
-      blocks.push({ kind: "heading", level: Math.min(heading[1].length, 4), text: heading[2].trim() });
+      blocks.push({ kind: "heading", level: Math.min(heading[1]!.length, 4), text: heading[2]!.trim() });
       i += 1;
       continue;
     }
@@ -85,9 +85,9 @@ function parseMarkdown(text: string): MdBlock[] {
       continue;
     }
 
-    if (trimmed.startsWith("|") && i + 1 < lines.length && /^\s*\|?[\s:|-]+\|?\s*$/.test(lines[i + 1]) && lines[i + 1].includes("-")) {
+    if (trimmed.startsWith("|") && i + 1 < lines.length && /^\s*\|?[\s:|-]+\|?\s*$/.test(lines[i + 1] ?? "") && (lines[i + 1] ?? "").includes("-")) {
       const rows: string[][] = [];
-      while (i < lines.length && lines[i].trim().startsWith("|")) {
+      while (i < lines.length && (lines[i] ?? "").trim().startsWith("|")) {
         const cells = lines[i]
           .trim()
           .replace(/^\|/, "")
@@ -105,8 +105,8 @@ function parseMarkdown(text: string): MdBlock[] {
 
     if (/^[-*•]\s+/.test(trimmed)) {
       const items: string[] = [];
-      while (i < lines.length && /^[-*•]\s+/.test(lines[i].trim())) {
-        items.push(lines[i].trim().replace(/^[-*•]\s+/, ""));
+      while (i < lines.length && /^[-*•]\s+/.test((lines[i] ?? "").trim())) {
+        items.push((lines[i] ?? "").trim().replace(/^[-*•]\s+/, ""));
         i += 1;
       }
       blocks.push({ kind: "bullet", items });
@@ -115,8 +115,8 @@ function parseMarkdown(text: string): MdBlock[] {
 
     if (/^\d+[.)]\s+/.test(trimmed)) {
       const items: string[] = [];
-      while (i < lines.length && /^\d+[.)]\s+/.test(lines[i].trim())) {
-        items.push(lines[i].trim().replace(/^\d+[.)]\s+/, ""));
+      while (i < lines.length && /^\d+[.)]\s+/.test((lines[i] ?? "").trim())) {
+        items.push((lines[i] ?? "").trim().replace(/^\d+[.)]\s+/, ""));
         i += 1;
       }
       blocks.push({ kind: "numbered", items });
@@ -126,14 +126,14 @@ function parseMarkdown(text: string): MdBlock[] {
     // Paragraph: gather consecutive non-special lines.
     const paraLines: string[] = [];
     while (i < lines.length) {
-      const t = lines[i].trim();
+      const t = (lines[i] ?? "").trim();
       if (!t) break;
       if (
         /^(#{1,6})\s+/.test(t) ||
         /^(-{3,}|\*{3,}|_{3,})$/.test(t) ||
         /^[-*•]\s+/.test(t) ||
         /^\d+[.)]\s+/.test(t) ||
-        (t.startsWith("|") && i + 1 < lines.length && lines[i + 1].includes("-") && /^\s*\|?[\s:|-]+\|?\s*$/.test(lines[i + 1]))
+        (t.startsWith("|") && i + 1 < lines.length && (lines[i + 1] ?? "").includes("-") && /^\s*\|?[\s:|-]+\|?\s*$/.test(lines[i + 1] ?? ""))
       ) {
         break;
       }
@@ -357,12 +357,14 @@ interface PdfLibModule {
     create: () => {
       addPage: (size: [number, number]) => {
         drawText: (text: string, options: Record<string, unknown>) => void;
+        drawLine: (options: Record<string, unknown>) => void;
         getSize: () => { width: number; height: number };
       };
       embedFont: (font: unknown) => {
         widthOfTextAtSize: (text: string, size: number) => number;
         height: number;
       };
+      save: () => Promise<Uint8Array>;
     };
   };
   StandardFonts: { Helvetica: unknown; HelveticaBold: unknown; HelveticaOblique: unknown };
@@ -520,9 +522,10 @@ function markdownToHtmlBody(content: string): string {
         parts.push("<hr />");
         break;
       case "table": {
-        const [head, ...body] = block.rows;
+        const head = block.rows[0] ?? [];
         parts.push(
-          `<table><thead><tr>${head.map((c) => `<th>${inlineHtml(c)}</th>`).join("")}</tr></thead><tbody>${body
+          `<table><thead><tr>${head.map((c) => `<th>${inlineHtml(c)}</th>`).join("")}</tr></thead><tbody>${block.rows
+            .slice(1)
             .map((r) => `<tr>${r.map((c) => `<td>${inlineHtml(c)}</td>`).join("")}</tr>`)
             .join("")}</tbody></table>`,
         );

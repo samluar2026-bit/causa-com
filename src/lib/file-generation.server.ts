@@ -622,13 +622,13 @@ export async function generateFileToStorage(
 
   if (kind === "docx") {
     bytes = await renderDocx(title, input.content);
-    mimeType = MIME_BY_EXT["docx"];
+    mimeType = MIME_BY_EXT["docx"] ?? "application/octet-stream";
   } else if (kind === "pdf") {
     bytes = await renderPdf(title, input.content);
-    mimeType = MIME_BY_EXT["pdf"];
+    mimeType = MIME_BY_EXT["pdf"] ?? "application/pdf";
   } else if (kind === "html") {
     bytes = new TextEncoder().encode(renderHtml(title, input.content));
-    mimeType = MIME_BY_EXT["html"];
+    mimeType = MIME_BY_EXT["html"] ?? "text/html; charset=utf-8";
   } else {
     bytes = new TextEncoder().encode(input.content);
     mimeType = MIME_BY_EXT[ext] ?? "application/octet-stream";
@@ -636,7 +636,9 @@ export async function generateFileToStorage(
 
   const path = `${userId}/files/${threadId}/${crypto.randomUUID()}-${filename}`;
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { error } = await supabaseAdmin.storage.from("media").upload(path, bytes, { contentType: mimeType.split(";")[0] });
+  const { error } = await supabaseAdmin.storage
+    .from("media")
+    .upload(path, bytes, { contentType: (mimeType.split(";")[0] ?? mimeType).trim() });
   if (error) throw new Error(`No se pudo guardar el archivo: ${error.message}`);
 
   return { path, filename, title, mimeType, sizeBytes: bytes.byteLength, kind };

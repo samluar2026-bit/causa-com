@@ -14,7 +14,6 @@ import {
 import { Message, MessageContent, MessageResponse } from "@/components/ai-elements/message";
 import {
   PromptInput,
-  PromptInputActionAddAttachments,
   PromptInputFooter,
   PromptInputSubmit,
   PromptInputTextarea,
@@ -276,7 +275,7 @@ export function ChatWindow({
           />
           <PromptInputFooter className="justify-between">
             <PromptInputTools>
-              <PromptInputActionAddAttachments label="Subir imagen o PDF" />
+              <AttachButton />
             </PromptInputTools>
             <PromptInputSubmit status={status} onStop={stop} disabled={!busy && false} />
           </PromptInputFooter>
@@ -286,5 +285,18 @@ export function ChatWindow({
         </p>
       </div>
     </div>
+  );
+}
+
+function AttachButton() {
+  const attachments = usePromptInputAttachments();
+  return (
+    <button
+      type="button"
+      onClick={() => attachments.openFileDialog()}
+      className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+    >
+      📎 Subir imagen o PDF
+    </button>
   );
 }

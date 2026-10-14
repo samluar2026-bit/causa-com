@@ -2,7 +2,7 @@ import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Globe, FileText, X } from "lucide-react";
+import { FileText, X } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
 import {

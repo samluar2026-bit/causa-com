@@ -107,7 +107,7 @@ async function handleChat(request: Request) {
       onFinish: async ({ responseMessage }) => {
         try {
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-          const rows: { thread_id: string; user_id: string; data: UIMessage }[] = [];
+          const rows: { thread_id: string; user_id: string; data: unknown }[] = [];
 
           const lastUser = [...messages].reverse().find((m) => m.role === "user");
           if (lastUser) {
@@ -115,7 +115,7 @@ async function handleChat(request: Request) {
           }
           rows.push({ thread_id: threadId, user_id: auth.userId, data: responseMessage });
 
-          const { error } = await supabaseAdmin.from("messages").insert(rows);
+          const { error } = await supabaseAdmin.from("messages").insert(rows as never);
           if (error) console.error("Failed to persist messages:", error.message);
 
           // Title the thread from the first user message.

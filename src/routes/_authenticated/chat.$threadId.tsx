@@ -28,7 +28,7 @@ export const Route = createFileRoute("/_authenticated/chat/$threadId")({
 
     return {
       thread,
-      initialMessages: (rows ?? []).map((r) => r.data as UIMessage),
+      initialMessages: (rows ?? []).map((r) => r.data as unknown as UIMessage),
     };
   },
   component: ChatPage,

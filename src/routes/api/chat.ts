@@ -28,8 +28,9 @@ async function handleChat(request: Request) {
     return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401 });
   }
 
+  const groqKey = process.env["GROQ_API_KEY"];
   const apiKey = process.env["LOVABLE_API_KEY"];
-  if (!apiKey) {
+  if (!groqKey && !apiKey) {
     return new Response(JSON.stringify({ error: "AI not configured" }), { status: 500 });
   }
 
@@ -59,56 +60,70 @@ async function handleChat(request: Request) {
   const runIdFetch = createLovableAiGatewayRunIdFetch(getLovableAiGatewayRunId(request));
   const openai = createOpenAI({
     baseURL: GATEWAY_BASE,
-    apiKey,
-    headers: { "Lovable-API-Key": apiKey, "X-Lovable-AIG-SDK": "vercel-ai-sdk" },
+    apiKey: apiKey ?? "unused",
+    headers: { "Lovable-API-Key": apiKey ?? "", "X-Lovable-AIG-SDK": "vercel-ai-sdk" },
     fetch: runIdFetch.fetch,
   });
 
   const modelMessages = await convertToModelMessages(messages);
 
-  const result = streamText({
-    model: openai.responses(CHAT_MODEL),
-    system: SYSTEM_PROMPT,
-    messages: modelMessages,
-    providerOptions: {
-      openai: {
-        store: false,
-        forceReasoning: true,
-        reasoningEffort: "medium",
-        reasoningSummary: "auto",
-        include: ["reasoning.encrypted_content"],
-      },
-    },
-    tools: {
-      web_search: openai.tools.webSearch(),
-      generate_image: tool({
-        description:
-          "Genera una imagen a partir de una descripción. Escribe el prompt en inglés, con detalle de estilo, composición e iluminación.",
-        inputSchema: z.object({
-          prompt: z.string().describe("Detailed English image prompt"),
-        }),
-        execute: async ({ prompt }) => generateImageToStorage(auth.userId, threadId, prompt),
+  const mediaTools = {
+    generate_image: tool({
+      description:
+        "Genera una imagen a partir de una descripción. Escribe el prompt en inglés, con detalle de estilo, composición e iluminación.",
+      inputSchema: z.object({
+        prompt: z.string().describe("Detailed English image prompt"),
       }),
-      generate_file: tool({
-        description:
-          "Crea un archivo real y descargable para el usuario: Word (.docx), PDF, HTML (con vista previa), texto, CSV, Markdown, JSON, código o cualquier formato de texto. Elige un nombre de archivo claro en español (o el idioma del usuario). Para .docx y .pdf escribe el contenido en Markdown simple: títulos con #, listas con -, tablas con |. Para HTML puedes escribir el HTML completo o contenido en Markdown.",
-        inputSchema: z.object({
-          filename: z.string().describe("Nombre del archivo con su extensión, por ejemplo: informe-ventas.docx"),
-          title: z.string().describe("Título corto y legible del documento"),
-          content: z.string().describe("Contenido completo del archivo. Para docx/pdf/html usa Markdown simple (# títulos, - listas, | tablas |, **negrita**). Para otros formatos, el contenido exacto del archivo."),
-        }),
-        execute: async (input) => generateFileToStorage(auth.userId, threadId, input),
+      execute: async ({ prompt }) => generateImageToStorage(auth.userId, threadId, prompt),
+    }),
+    generate_file: tool({
+      description:
+        "Crea un archivo real y descargable para el usuario: Word (.docx), PDF, HTML (con vista previa), texto, CSV, Markdown, JSON, código o cualquier formato de texto. Elige un nombre de archivo claro en español (o el idioma del usuario). Para .docx y .pdf escribe el contenido en Markdown simple: títulos con #, listas con -, tablas con |. Para HTML puedes escribir el HTML completo o contenido en Markdown.",
+      inputSchema: z.object({
+        filename: z.string().describe("Nombre del archivo con su extensión, por ejemplo: informe-ventas.docx"),
+        title: z.string().describe("Título corto y legible del documento"),
+        content: z.string().describe("Contenido completo del archivo. Para docx/pdf/html usa Markdown simple (# títulos, - listas, | tablas |, **negrita**). Para otros formatos, el contenido exacto del archivo."),
       }),
-      generate_video: tool({
-        description:
-          "Genera un video corto (3-10 segundos, con sonido) a partir de una descripción. Escribe el prompt en inglés describiendo escena, cámara, iluminación y audio.",
-        inputSchema: z.object({
-          prompt: z.string().describe("Detailed English video prompt"),
-        }),
-        execute: async ({ prompt }) => createVideoJob(prompt),
+      execute: async (input) => generateFileToStorage(auth.userId, threadId, input),
+    }),
+    generate_video: tool({
+      description:
+        "Genera un video corto (3-10 segundos, con sonido) a partir de una descripción. Escribe el prompt en inglés describiendo escena, cámara, iluminación y audio.",
+      inputSchema: z.object({
+        prompt: z.string().describe("Detailed English video prompt"),
       }),
-    },
-  });
+      execute: async ({ prompt }) => createVideoJob(prompt),
+    }),
+  };
+
+  const result = groqKey
+    ? streamText({
+        model: createOpenAI({
+          baseURL: "https://api.groq.com/openai/v1",
+          apiKey: groqKey,
+        })("meta-llama/llama-4-scout-17b-16e-instruct"),
+        system: SYSTEM_PROMPT,
+        messages: modelMessages,
+        tools: mediaTools,
+      })
+    : streamText({
+        model: openai.responses(CHAT_MODEL),
+        system: SYSTEM_PROMPT,
+        messages: modelMessages,
+        providerOptions: {
+          openai: {
+            store: false,
+            forceReasoning: true,
+            reasoningEffort: "medium",
+            reasoningSummary: "auto",
+            include: ["reasoning.encrypted_content"],
+          },
+        },
+        tools: {
+          web_search: openai.tools.webSearch(),
+          ...mediaTools,
+        },
+      });
 
   return withLovableAiGatewayRunIdHeader(
     result.toUIMessageStreamResponse({

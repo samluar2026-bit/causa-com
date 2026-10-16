@@ -88,7 +88,7 @@ function parseMarkdown(text: string): MdBlock[] {
     if (trimmed.startsWith("|") && i + 1 < lines.length && /^\s*\|?[\s:|-]+\|?\s*$/.test(lines[i + 1] ?? "") && (lines[i + 1] ?? "").includes("-")) {
       const rows: string[][] = [];
       while (i < lines.length && (lines[i] ?? "").trim().startsWith("|")) {
-        const cells = lines[i]
+        const cells = (lines[i] ?? "")
           .trim()
           .replace(/^\|/, "")
           .replace(/\|$/, "")
@@ -466,7 +466,7 @@ async function renderPdf(title: string, content: string): Promise<Uint8Array> {
         break;
       case "table": {
         for (let rowIndex = 0; rowIndex < block.rows.length; rowIndex += 1) {
-          const cells = block.rows[rowIndex];
+          const cells = block.rows[rowIndex] ?? [];
           const font = rowIndex === 0 ? bold : regular;
           const joined = cells.map((c) => stripInline(c)).join("   |   ");
           for (const line of wrapText(sanitizePdfText(joined), Math.floor(contentWidth / 5.5))) {

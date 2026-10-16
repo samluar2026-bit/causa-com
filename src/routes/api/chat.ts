@@ -70,7 +70,6 @@ async function handleChat(request: Request) {
     model: openai.responses(CHAT_MODEL),
     system: SYSTEM_PROMPT,
     messages: modelMessages,
-    abortSignal: request.signal,
     providerOptions: {
       openai: {
         store: false,

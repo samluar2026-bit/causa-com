@@ -10,6 +10,7 @@
 <!-- LOVABLE:END -->
 
 - Account-free chat uses expiring, hashed visitor cookies verified server-side; privileged queries always filter by the verified visitor ID to keep conversations private without anonymous Auth users.
+- Visitor cookies use Secure, SameSite=None and Partitioned on HTTPS, and Lax on local HTTP, so embedded previews retain private sessions without requiring sign-in.
 - Public chat routes fetch private visitor history after hydration; no visitor-dependent reads or writes run during prerender.
 - Groq uses Chat Completions and returns its stream directly, avoiding the Lovable gateway run-ID wait on external requests.
 - Load the Mermaid plugin only for diagram responses after hydration, catching import failures so an optional diagram dependency cannot blank the chat; keep source-code fallback available.

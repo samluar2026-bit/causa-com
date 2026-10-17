@@ -15,7 +15,6 @@ import { cn } from "@/lib/utils";
 import { cjk } from "@streamdown/cjk";
 import { code } from "@streamdown/code";
 import { math } from "@streamdown/math";
-import { mermaid } from "@streamdown/mermaid";
 import type { UIMessage } from "ai";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import type { ComponentProps, HTMLAttributes, ReactElement } from "react";
@@ -321,19 +320,38 @@ export const MessageBranchPage = ({
 
 export type MessageResponseProps = ComponentProps<typeof Streamdown>;
 
-const streamdownPlugins = { cjk, code, math, mermaid };
+const streamdownPlugins = { cjk, code, math };
+type MermaidPlugin = typeof import("@streamdown/mermaid")["mermaid"];
+let mermaidPluginPromise: Promise<MermaidPlugin | null> | undefined;
+
+function loadMermaidPlugin() {
+  mermaidPluginPromise ??= import("@streamdown/mermaid")
+    .then(module => module.mermaid)
+    .catch(() => null);
+  return mermaidPluginPromise;
+}
 
 export const MessageResponse = memo(
-  ({ className, ...props }: MessageResponseProps) => (
-    <Streamdown
+  ({ className, ...props }: MessageResponseProps) => {
+    const [mermaidPlugin, setMermaidPlugin] = useState<MermaidPlugin | null>(null);
+    const hasDiagram = typeof props.children === "string" && /```mermaid\b/.test(props.children);
+    useEffect(() => {
+      if (!hasDiagram) return;
+      let active = true;
+      void loadMermaidPlugin().then(plugin => {
+        if (active) setMermaidPlugin(plugin);
+      });
+      return () => { active = false; };
+    }, [hasDiagram]);
+    return <Streamdown
       className={cn(
         "size-full [&>*:first-child]:mt-0 [&>*:last-child]:mb-0",
         className
       )}
-      plugins={streamdownPlugins}
+      plugins={mermaidPlugin ? { ...streamdownPlugins, mermaid: mermaidPlugin } : streamdownPlugins}
       {...props}
-    />
-  ),
+    />;
+  },
   (prevProps, nextProps) =>
     prevProps.children === nextProps.children &&
     nextProps.isAnimating === prevProps.isAnimating

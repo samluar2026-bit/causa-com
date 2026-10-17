@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { MessageCircle, ImageIcon, VideoIcon, Globe, FileUp, Brain } from "lucide-react";
 
 import causaLogo from "@/assets/causa-logo.png";
@@ -22,6 +22,7 @@ export const Route = createFileRoute("/")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
+  beforeLoad: () => { throw redirect({ to: "/chat" }); },
   component: Landing,
 });
 

@@ -1,10 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createOpenAI } from "@ai-sdk/openai";
-import { convertToModelMessages, streamText, tool, type UIMessage } from "ai";
+import { convertToModelMessages, streamText, tool, stepCountIs, type UIMessage } from "ai";
 import { z } from "zod";
 
 import {
-  authenticateRequest,
   CHAT_MODEL,
   createLovableAiGatewayRunIdFetch,
   createVideoJob,
@@ -14,6 +13,7 @@ import {
   SYSTEM_PROMPT,
   withLovableAiGatewayRunIdHeader,
 } from "@/lib/chat.server";
+import { guestSession } from "@/lib/guest-session.server";
 import { generateFileToStorage } from "@/lib/file-generation.server";
 
 export const Route = createFileRoute("/api/chat")({
@@ -21,9 +21,9 @@ export const Route = createFileRoute("/api/chat")({
 });
 
 async function handleChat(request: Request) {
-  let auth: Awaited<ReturnType<typeof authenticateRequest>>;
+  let auth: Awaited<ReturnType<typeof guestSession>>;
   try {
-    auth = await authenticateRequest(request);
+    auth = await guestSession();
   } catch {
     return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401 });
   }
@@ -52,6 +52,7 @@ async function handleChat(request: Request) {
     .from("threads")
     .select("id, title")
     .eq("id", threadId)
+    .eq("user_id", auth.userId)
     .single();
   if (!thread) {
     return new Response(JSON.stringify({ error: "Thread not found" }), { status: 404 });
@@ -101,10 +102,11 @@ async function handleChat(request: Request) {
         model: createOpenAI({
           baseURL: "https://api.groq.com/openai/v1",
           apiKey: groqKey,
-        })("meta-llama/llama-4-scout-17b-16e-instruct"),
+        }).chat("openai/gpt-oss-120b"),
         system: SYSTEM_PROMPT,
         messages: modelMessages,
         tools: mediaTools,
+        stopWhen: stepCountIs(5),
       })
     : streamText({
         model: openai.responses(CHAT_MODEL),
@@ -125,10 +127,10 @@ async function handleChat(request: Request) {
         },
       });
 
-  return withLovableAiGatewayRunIdHeader(
-    result.toUIMessageStreamResponse({
+  const response = result.toUIMessageStreamResponse({
       originalMessages: messages,
       sendReasoning: true,
+      onError: () => "Causa no pudo responder. Inténtalo de nuevo en un momento.",
       onFinish: async ({ responseMessage }) => {
         try {
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -160,7 +162,6 @@ async function handleChat(request: Request) {
           console.error("Message persistence error:", err);
         }
       },
-    }),
-    runIdFetch,
-  );
+    });
+  return groqKey ? response : withLovableAiGatewayRunIdHeader(response, runIdFetch);
 }

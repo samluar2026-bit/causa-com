@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Loader2, VideoIcon } from "lucide-react";
 
-import { supabase } from "@/integrations/supabase/client";
+
 
 type VideoState =
   | { status: "in_progress"; progress: number | null }
@@ -12,14 +12,14 @@ export function VideoJobCard({ jobId, token }: { jobId: string; token: string | 
   const [state, setState] = useState<VideoState>({ status: "in_progress", progress: null });
 
   useEffect(() => {
-    if (!token) return;
+
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout>;
 
     async function poll() {
       try {
         const res = await fetch(`/api/video-status?id=${encodeURIComponent(jobId)}`, {
-          headers: { Authorization: `Bearer ${token}` },
+          credentials: "same-origin",
         });
         const json = await res.json();
         if (cancelled) return;

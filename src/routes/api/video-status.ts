@@ -16,6 +16,11 @@ export const Route = createFileRoute("/api/video-status")({
 
         const id = new URL(request.url).searchParams.get("id");
         if (!id) return Response.json({ error: "Missing id" }, { status: 400 });
+        const { data: ownedJob } = await auth.supabase.from("messages")
+          .select("id").eq("user_id", auth.userId)
+          .contains("data", { parts: [{ type: "tool-generate_video", output: { jobId: id } }] })
+          .limit(1);
+        if (!ownedJob?.length) return Response.json({ error: "Video not found" }, { status: 404 });
 
         try {
           const result = await pollVideoJob(auth.userId, id);

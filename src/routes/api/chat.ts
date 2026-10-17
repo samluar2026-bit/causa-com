@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createOpenAI } from "@ai-sdk/openai";
-import { convertToModelMessages, streamText, tool, type UIMessage } from "ai";
+import { convertToModelMessages, streamText, tool, stepCountIs, type UIMessage } from "ai";
 import { z } from "zod";
 
 import {
@@ -102,10 +102,11 @@ async function handleChat(request: Request) {
         model: createOpenAI({
           baseURL: "https://api.groq.com/openai/v1",
           apiKey: groqKey,
-        }).chat("meta-llama/llama-4-scout-17b-16e-instruct"),
+        }).chat("openai/gpt-oss-120b"),
         system: SYSTEM_PROMPT,
         messages: modelMessages,
         tools: mediaTools,
+        stopWhen: stepCountIs(5),
       })
     : streamText({
         model: openai.responses(CHAT_MODEL),
@@ -129,6 +130,7 @@ async function handleChat(request: Request) {
   const response = result.toUIMessageStreamResponse({
       originalMessages: messages,
       sendReasoning: true,
+      onError: () => "Causa no pudo responder. Inténtalo de nuevo en un momento.",
       onFinish: async ({ responseMessage }) => {
         try {
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

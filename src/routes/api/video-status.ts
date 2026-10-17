@@ -1,14 +1,15 @@
+import { guestSession } from "@/lib/guest-session.server";
 import { createFileRoute } from "@tanstack/react-router";
 
-import { authenticateRequest, pollVideoJob } from "@/lib/chat.server";
+import { pollVideoJob } from "@/lib/chat.server";
 
 export const Route = createFileRoute("/api/video-status")({
   server: {
     handlers: {
       GET: async ({ request }) => {
-        let auth: Awaited<ReturnType<typeof authenticateRequest>>;
+        let auth: Awaited<ReturnType<typeof guestSession>>;
         try {
-          auth = await authenticateRequest(request);
+          auth = await guestSession();
         } catch {
           return Response.json({ error: "Unauthorized" }, { status: 401 });
         }

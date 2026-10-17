@@ -8,3 +8,7 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- Account-free chat uses expiring, hashed visitor cookies verified server-side; privileged queries always filter by the verified visitor ID to keep conversations private without anonymous Auth users.
+- Public chat routes fetch private visitor history after hydration; no visitor-dependent reads or writes run during prerender.
+- Groq uses Chat Completions and returns its stream directly, avoiding the Lovable gateway run-ID wait on external requests.

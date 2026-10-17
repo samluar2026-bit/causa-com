@@ -1,10 +1,12 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { MessageSquarePlus, Trash2, LogOut, Menu, X } from "lucide-react";
+import { MessageSquarePlus, Trash2, Menu, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { supabase } from "@/integrations/supabase/client";
+import { useServerFn } from "@tanstack/react-start";
+import { listGuestThreads, deleteGuestThread } from "@/lib/guest-chat.functions";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import causaLogo from "@/assets/causa-logo.png";
 
@@ -13,49 +15,15 @@ export function ThreadSidebar({ activeThreadId }: { activeThreadId: string }) {
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
 
-  const { data: threads } = useQuery({
-    queryKey: ["threads"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("threads")
-        .select("id, title, updated_at")
-        .order("updated_at", { ascending: false });
-      if (error) throw error;
-      return data;
-    },
-  });
-
-  const { data: profile } = useQuery({
-    queryKey: ["profile"],
-    queryFn: async () => {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) return null;
-      const { data } = await supabase
-        .from("profiles")
-        .select("display_name")
-        .eq("id", user.id)
-        .single();
-      return data;
-    },
-  });
-
+  const list = useServerFn(listGuestThreads);
+  const remove = useServerFn(deleteGuestThread);
+  const { data: threads } = useQuery({ queryKey: ["threads"], queryFn: () => list(), retry: false });
   async function deleteThread(id: string) {
-    const { error } = await supabase.from("threads").delete().eq("id", id);
-    if (error) {
-      toast.error("No se pudo borrar el chat");
-      return;
-    }
-    await queryClient.invalidateQueries({ queryKey: ["threads"] });
-    if (id === activeThreadId) navigate({ to: "/chat" });
-  }
-
-  async function handleSignOut() {
-    await queryClient.cancelQueries();
-    queryClient.clear();
-    await supabase.auth.signOut();
-    navigate({ to: "/auth", replace: true });
+    try {
+      await remove({ data: { id } });
+      await queryClient.invalidateQueries({ queryKey: ["threads"] });
+      if (id === activeThreadId) navigate({ to: "/chat" });
+    } catch { toast.error("No se pudo borrar el chat"); }
   }
 
   const content = (
@@ -93,14 +61,14 @@ export function ThreadSidebar({ activeThreadId }: { activeThreadId: string }) {
             >
               {t.title}
             </Link>
-            <button
+            <Button variant="ghost"
               type="button"
               aria-label="Borrar chat"
               onClick={() => deleteThread(t.id)}
               className="rounded-lg p-1.5 text-muted-foreground opacity-0 transition-opacity hover:bg-background hover:text-destructive group-hover:opacity-100"
             >
               <Trash2 className="size-3.5" />
-            </button>
+            </Button>
           </div>
         ))}
         {threads?.length === 0 && (
@@ -110,18 +78,8 @@ export function ThreadSidebar({ activeThreadId }: { activeThreadId: string }) {
         )}
       </div>
 
-      <div className="flex items-center justify-between border-t px-4 py-3">
-        <span className="truncate text-sm font-medium">
-          {profile?.display_name ?? "Mi cuenta"}
-        </span>
-        <button
-          type="button"
-          onClick={handleSignOut}
-          aria-label="Cerrar sesión"
-          className="rounded-lg p-2 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-        >
-          <LogOut className="size-4" />
-        </button>
+      <div className="border-t px-4 py-3 text-xs text-muted-foreground">
+        Chats de este navegador
       </div>
     </div>
   );
@@ -129,28 +87,28 @@ export function ThreadSidebar({ activeThreadId }: { activeThreadId: string }) {
   return (
     <>
       {/* Mobile toggle */}
-      <button
+      <Button variant="ghost"
         type="button"
         aria-label="Abrir menú"
         onClick={() => setOpen(true)}
         className="fixed left-3 top-3 z-40 rounded-xl border bg-card p-2 shadow-sm md:hidden"
       >
         <Menu className="size-5" />
-      </button>
+      </Button>
 
       {/* Mobile drawer */}
       {open && (
         <div className="fixed inset-0 z-50 md:hidden">
           <div className="absolute inset-0 bg-foreground/30" onClick={() => setOpen(false)} />
           <aside className="absolute left-0 top-0 h-full w-72 border-r bg-sidebar shadow-xl">
-            <button
+            <Button variant="ghost"
               type="button"
               aria-label="Cerrar menú"
               onClick={() => setOpen(false)}
               className="absolute right-3 top-4 rounded-lg p-1.5 text-muted-foreground hover:bg-accent"
             >
               <X className="size-4" />
-            </button>
+            </Button>
             {content}
           </aside>
         </div>

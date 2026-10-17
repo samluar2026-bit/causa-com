@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { FileText, FileCode2, Download, X } from "lucide-react";
 
-import { supabase } from "@/integrations/supabase/client";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   Conversation,
   ConversationContent,
@@ -71,29 +71,15 @@ export function ChatWindow({
   threadId: string;
   initialMessages: UIMessage[];
 }) {
-  const [token, setToken] = useState<string | null>(null);
-
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => setToken(data.session?.access_token ?? null));
-  }, []);
-
-  const transport = useMemo(
-    () =>
-      new DefaultChatTransport({
-        api: "/api/chat",
-        body: { threadId },
-        headers: async () => {
-          const { data } = await supabase.auth.getSession();
-          return data.session ? { Authorization: `Bearer ${data.session.access_token}` } : {};
-        },
-      }),
-    [threadId],
-  );
+  const token = "";
+  const queryClient = useQueryClient();
+  const transport = useMemo(() => new DefaultChatTransport({ api: "/api/chat", body: { threadId } }), [threadId]);
 
   const { messages, sendMessage, status, stop } = useChat({
     id: threadId,
     messages: initialMessages,
     transport,
+    onFinish: () => { void queryClient.invalidateQueries({ queryKey: ["threads"] }); },
     onError: (err) => {
       toast.error(err.message || "Ups, algo falló. Inténtalo de nuevo 🙏");
     },

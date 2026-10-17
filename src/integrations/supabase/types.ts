@@ -14,6 +14,27 @@ export type Database = {
   }
   public: {
     Tables: {
+      guest_chat_sessions: {
+        Row: {
+          expires_at: string
+          id: string
+          last_request_at: string | null
+          token_hash: string
+        }
+        Insert: {
+          expires_at?: string
+          id?: string
+          last_request_at?: string | null
+          token_hash: string
+        }
+        Update: {
+          expires_at?: string
+          id?: string
+          last_request_at?: string | null
+          token_hash?: string
+        }
+        Relationships: []
+      }
       messages: {
         Row: {
           created_at: string

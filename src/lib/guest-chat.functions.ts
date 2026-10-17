@@ -17,7 +17,7 @@ export const listGuestThreads = createServerFn({ method: "GET" }).handler(async 
   return data ?? [];
 });
 
-export const readGuestThread = createServerFn({ method: "GET" }).inputValidator(z.object({ id: z.uuid() })).handler(async ({ data: input }) => {
+export const readGuestThread = createServerFn({ method: "GET" }).inputValidator(z.object({ id: z.string().uuid() })).handler(async ({ data: input }) => {
   const { guestSession } = await import("./guest-session.server");
   const { supabase, userId } = await guestSession();
   const { data: thread } = await supabase.from("threads").select("id,title").eq("id", input.id).eq("user_id", userId).single();
@@ -27,7 +27,7 @@ export const readGuestThread = createServerFn({ method: "GET" }).inputValidator(
   return { thread, rows: data ?? [] };
 });
 
-export const deleteGuestThread = createServerFn({ method: "POST" }).inputValidator(z.object({ id: z.uuid() })).handler(async ({ data }) => {
+export const deleteGuestThread = createServerFn({ method: "POST" }).inputValidator(z.object({ id: z.string().uuid() })).handler(async ({ data }) => {
   const { guestSession } = await import("./guest-session.server");
   const { supabase, userId } = await guestSession();
   const { error } = await supabase.from("threads").delete().eq("id", data.id).eq("user_id", userId);

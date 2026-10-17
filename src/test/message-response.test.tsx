@@ -1,7 +1,8 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 const diagramImport = vi.hoisted(() => vi.fn());
+const renderResponse = vi.hoisted(() => vi.fn());
 vi.mock("@streamdown/mermaid", () => {
   diagramImport();
   throw new TypeError("Cannot read properties of undefined (reading 'for')");
@@ -9,7 +10,10 @@ vi.mock("@streamdown/mermaid", () => {
 vi.mock("@streamdown/cjk", () => ({ cjk: {} }));
 vi.mock("@streamdown/code", () => ({ code: {} }));
 vi.mock("@streamdown/math", () => ({ math: {} }));
-vi.mock("streamdown", () => ({ Streamdown: ({ children }: { children: string }) => <div>{children}</div> }));
+vi.mock("streamdown", () => ({ Streamdown: (props: { children: string; plugins: object }) => {
+  renderResponse(props);
+  return <div>{props.children}</div>;
+} }));
 import { MessageResponse } from "@/components/ai-elements/message";
 
 describe("Message rendering dependency failures", () => {
@@ -21,6 +25,6 @@ describe("Message rendering dependency failures", () => {
     const text = "```mermaid\ngraph TD\n A-->B\n```";
     render(<MessageResponse>{text}</MessageResponse>);
     await waitFor(() => expect(diagramImport).toHaveBeenCalledOnce());
-    expect(screen.getByText(text, { exact: false })).toBeInTheDocument();
+    expect(renderResponse.mock.lastCall?.[0].plugins).not.toHaveProperty("mermaid");
   });
 });

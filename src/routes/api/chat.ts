@@ -67,6 +67,8 @@ async function handleChat(request: Request) {
   });
 
   const modelMessages = await convertToModelMessages(messages);
+  // gpt-oss on Groq is text-only; route conversations with photos to a vision model.
+  const hasImage = messages.some((m) => m.parts?.some((p) => p.type === "file" && p.mediaType?.startsWith("image/")));
 
   const mediaTools = {
     generate_image: tool({
@@ -102,7 +104,7 @@ async function handleChat(request: Request) {
         model: createOpenAI({
           baseURL: "https://api.groq.com/openai/v1",
           apiKey: groqKey,
-        }).chat("openai/gpt-oss-120b"),
+        }).chat(hasImage ? "qwen/qwen3.8-27b" : "openai/gpt-oss-120b"),
         system: SYSTEM_PROMPT,
         messages: modelMessages,
         tools: mediaTools,

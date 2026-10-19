@@ -15,6 +15,7 @@ import {
 } from "@/lib/chat.server";
 import { guestSession } from "@/lib/guest-session.server";
 import { generateFileToStorage } from "@/lib/file-generation.server";
+import { readPage, webSearch } from "@/lib/web-search.server";
 
 export const Route = createFileRoute("/api/chat")({
   server: { handlers: { POST: ({ request }) => handleChat(request) } },
@@ -107,8 +108,20 @@ async function handleChat(request: Request) {
         }).chat(hasImage ? "qwen/qwen3.8-27b" : "openai/gpt-oss-120b"),
         system: SYSTEM_PROMPT,
         messages: modelMessages,
-        tools: mediaTools,
-        stopWhen: stepCountIs(5),
+        tools: {
+          ...mediaTools,
+          web_search: tool({
+            description: "Busca en internet información actual (noticias, precios, datos). Úsala siempre que pidan buscar o necesites datos recientes.",
+            inputSchema: z.object({ query: z.string() }),
+            execute: async ({ query }) => webSearch(query),
+          }),
+          read_webpage: tool({
+            description: "Lee el texto de una página web de los resultados para dar detalles.",
+            inputSchema: z.object({ url: z.string() }),
+            execute: async ({ url }) => readPage(url),
+          }),
+        },
+        stopWhen: stepCountIs(8),
       })
     : streamText({
         model: openai.responses(CHAT_MODEL),

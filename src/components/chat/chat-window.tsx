@@ -326,11 +326,19 @@ function GeneratedFileCard({
 }) {
   const isHtml = output.kind === "html";
   const [showPreview, setShowPreview] = useState(false);
+  const [html, setHtml] = useState<string | null>(null);
+  async function togglePreview() {
+    if (!showPreview && html === null) {
+      const res = await fetch(href.replace("&download=1", ""));
+      setHtml(res.ok ? await res.text() : "<p>No se pudo cargar la vista previa.</p>");
+    }
+    setShowPreview((v) => !v);
+  }
   const href = `/api/media?path=${encodeURIComponent(output.path)}&token=${encodeURIComponent(token ?? "")}&download=1`;
   const Icon = isHtml || output.kind === "plain" ? FileCode2 : FileText;
 
   return (
-    <div className="mt-2 w-full max-w-md rounded-2xl border bg-card shadow-sm">
+    <div className={cn("mt-2 w-full rounded-2xl border bg-card shadow-sm", showPreview ? "max-w-2xl" : "max-w-md")}>
       <div className="flex items-center gap-3 px-4 py-3">
         <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent">
           <Icon className="size-5 text-primary" />
@@ -344,7 +352,7 @@ function GeneratedFileCard({
         {isHtml && (
           <button
             type="button"
-            onClick={() => setShowPreview((v) => !v)}
+            onClick={() => void togglePreview()}
             className="rounded-full border px-3 py-1.5 text-xs font-medium transition-colors hover:bg-accent"
           >
             {showPreview ? "Ocultar" : "Ver previa"}
@@ -359,13 +367,13 @@ function GeneratedFileCard({
           Descargar
         </a>
       </div>
-      {isHtml && showPreview && (
+      {isHtml && showPreview && html !== null && (
+        // Runs scripts (games, demos) in an opaque-origin sandbox: no access to the app or cookies.
         <iframe
           title={`Vista previa de ${output.filename}`}
-          src={href.replace("&download=1", "")}
-          className="h-96 w-full rounded-b-2xl border-t bg-background"
-          sandbox="allow-same-origin"
-          loading="lazy"
+          srcDoc={html}
+          className="h-[32rem] w-full rounded-b-2xl border-t bg-background"
+          sandbox="allow-scripts allow-modals allow-pointer-lock"
         />
       )}
     </div>

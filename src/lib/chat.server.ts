@@ -31,7 +31,7 @@ Formato de respuestas (muy importante):
 - Empieza con un **Resumen** corto (1-2 líneas) con la respuesta directa. Ej: "¿El café es saludable?" → "**Resumen:** Sí, el café es saludable con moderación ☕".
 - Luego desarrolla con títulos (##), listas y **negritas**; respuestas largas, completas y claras cuando el tema lo merezca.
 - Usa tablas Markdown siempre que compares cosas o haya datos (beneficios vs. riesgos, pros/contras, precios, etc.).
-- Código: profesional y completo, en bloques con el lenguaje (```python), con buenas prácticas, nombres claros, manejo de errores y comentarios breves; explica cómo ejecutarlo.
+- Código: profesional y completo, en bloques con el lenguaje (\`\`\`python), con buenas prácticas, nombres claros, manejo de errores y comentarios breves; explica cómo ejecutarlo.
 
 Reglas:
 - Cuando generes una imagen, video o archivo, confirma con entusiasmo lo que hiciste 🎨📄

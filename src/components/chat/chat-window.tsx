@@ -290,16 +290,37 @@ function GeneratedFileCard({
   token: string | null;
 }) {
   const isHtml = output.kind === "html";
+  const canPreview = isHtml || output.kind === "pdf" || output.kind === "plain";
   const [showPreview, setShowPreview] = useState(false);
+  const [blob, setBlob] = useState<Blob | null>(null);
   const [html, setHtml] = useState<string | null>(null);
-  async function togglePreview() {
-    if (!showPreview && html === null) {
-      const res = await fetch(href.replace("&download=1", ""));
-      setHtml(res.ok ? await res.text() : "<p>No se pudo cargar la vista previa.</p>");
-    }
-    setShowPreview((v) => !v);
+  const [text, setText] = useState<string | null>(null);
+  const [blobUrl, setBlobUrl] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  const src = `/api/media?path=${encodeURIComponent(output.path)}&token=${encodeURIComponent(token ?? "")}`;
+  // Fetch same-origin with the visitor cookie so downloads never hit a 401 in a new tab.
+  useEffect(() => {
+    let active = true;
+    fetch(src, { credentials: "include" })
+      .then(r => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status)))))
+      .then(async b => {
+        if (!active) return;
+        setBlob(b);
+        if (isHtml) setHtml(await b.text());
+        else if (output.kind === "plain") setText(await b.text());
+        else if (output.kind === "pdf") setBlobUrl(URL.createObjectURL(new Blob([b], { type: "application/pdf" })));
+      })
+      .catch(() => active && setFailed(true));
+    return () => { active = false; };
+  }, [src, isHtml, output.kind]);
+  function download() {
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = output.filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30_000);
   }
-  const href = `/api/media?path=${encodeURIComponent(output.path)}&token=${encodeURIComponent(token ?? "")}&download=1`;
   const Icon = isHtml || output.kind === "plain" ? FileCode2 : FileText;
 
   return (
@@ -314,24 +335,33 @@ function GeneratedFileCard({
             Archivo listo {formatBytes(output.sizeBytes) ? `· ${formatBytes(output.sizeBytes)}` : ""}
           </p>
         </div>
-        {isHtml && (
+        {canPreview && (
           <button
             type="button"
-            onClick={() => void togglePreview()}
+            disabled={!blob}
+            onClick={() => setShowPreview(v => !v)}
             className="rounded-full border px-3 py-1.5 text-xs font-medium transition-colors hover:bg-accent"
           >
             {showPreview ? "Ocultar" : "Ver previa"}
           </button>
         )}
-        <a
-          href={href}
-          download={output.filename}
-          className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground transition-opacity hover:opacity-90"
+        <button
+          type="button"
+          onClick={download}
+          disabled={!blob}
+          className="inline-flex disabled:opacity-50 items-center gap-1.5 rounded-full bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground transition-opacity hover:opacity-90"
         >
           <Download className="size-3.5" />
           Descargar
-        </a>
+        </button>
       </div>
+      {failed && <p className="px-4 pb-3 text-xs text-destructive">No se pudo cargar el archivo. Recarga la página.</p>}
+      {showPreview && blobUrl && (
+        <iframe title={`Vista previa de ${output.filename}`} src={blobUrl} className="h-[32rem] w-full rounded-b-2xl border-t" />
+      )}
+      {showPreview && text !== null && (
+        <pre className="max-h-[32rem] overflow-auto rounded-b-2xl border-t bg-muted p-4 text-xs">{text}</pre>
+      )}
       {isHtml && showPreview && html !== null && (
         // Runs scripts (games, demos) in an opaque-origin sandbox: no access to the app or cookies.
         <iframe

@@ -375,9 +375,9 @@ async function renderPdf(title: string, content: string): Promise<Uint8Array> {
   const pdfLib = (await import("pdf-lib")) as unknown as PdfLibModule;
   const { PDFDocument, StandardFonts, rgb } = pdfLib;
 
-  const doc = PDFDocument.create();
-  const regular = doc.embedFont(StandardFonts.Helvetica);
-  const bold = doc.embedFont(StandardFonts.HelveticaBold);
+  const doc = await PDFDocument.create();
+  const regular = await doc.embedFont(StandardFonts.Helvetica);
+  const bold = await doc.embedFont(StandardFonts.HelveticaBold);
 
   const pageWidth = 612;
   const pageHeight = 792;
@@ -396,7 +396,7 @@ async function renderPdf(title: string, content: string): Promise<Uint8Array> {
     if (cursorY - amount < margin) newPage();
   }
 
-  function drawLines(text: string, font: ReturnType<typeof doc.embedFont>, size: number, gapAfter: number, color = rgb(0.1, 0.1, 0.12)) {
+  function drawLines(text: string, font: typeof regular, size: number, gapAfter: number, color = rgb(0.1, 0.1, 0.12)) {
     const lineHeight = size * 1.42;
     const maxChars = Math.floor(contentWidth / (size * 0.5));
     const safe = sanitizePdfText(stripInline(text));

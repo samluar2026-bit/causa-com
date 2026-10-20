@@ -350,6 +350,6 @@ function ToolStatus({ part, label }: { part: { state: string; output?: unknown; 
   if (part.state === "output-error" || outErr)
     return <p className="text-sm text-destructive">⚠️ No se pudo completar: {outErr ?? part.errorText}</p>;
   if (part.state === "output-available")
-    return <p className="text-xs text-muted-foreground">✅ {label.replace("Estoy ", "").replace(/ando |iendo /, "o ")}listo</p>;
+    return <p className="text-xs text-muted-foreground">✅ ¡Listo!</p>;
   return <Shimmer>{`${label}…`}</Shimmer>;
 }

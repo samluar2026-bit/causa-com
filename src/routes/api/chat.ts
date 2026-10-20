@@ -71,6 +71,15 @@ async function handleChat(request: Request) {
   // gpt-oss on Groq is text-only; route conversations with photos to a vision model.
   const hasImage = messages.some((m) => m.parts?.some((p) => p.type === "file" && p.mediaType?.startsWith("image/")));
 
+  // Tool failures go back to the model so Causa always writes a final answer.
+  const safe = async <T,>(fn: () => Promise<T>) => {
+    try { return await fn(); } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      return { error: /402|credit|crédit/i.test(msg) ? "Sin créditos de Lovable para imágenes/videos." : msg.slice(0, 200) };
+    }
+  };
+  const system = SYSTEM_PROMPT + "\n\nDespués de usar cualquier herramienta, SIEMPRE escribe una respuesta final al usuario explicando el resultado. Si la herramienta devolvió un error, explícalo con palabras simples.";
+
   const mediaTools = {
     generate_image: tool({
       description:
@@ -78,7 +87,7 @@ async function handleChat(request: Request) {
       inputSchema: z.object({
         prompt: z.string().describe("Detailed English image prompt"),
       }),
-      execute: async ({ prompt }) => generateImageToStorage(auth.userId, threadId, prompt),
+      execute: async ({ prompt }) => safe(() => generateImageToStorage(auth.userId, threadId, prompt)),
     }),
     generate_file: tool({
       description:
@@ -88,7 +97,7 @@ async function handleChat(request: Request) {
         title: z.string().describe("Título corto y legible del documento"),
         content: z.string().describe("Contenido completo del archivo. Para docx/pdf/html usa Markdown simple (# títulos, - listas, | tablas |, **negrita**). Para otros formatos, el contenido exacto del archivo."),
       }),
-      execute: async (input) => generateFileToStorage(auth.userId, threadId, input),
+      execute: async (input) => safe(() => generateFileToStorage(auth.userId, threadId, input)),
     }),
     generate_video: tool({
       description:
@@ -96,7 +105,7 @@ async function handleChat(request: Request) {
       inputSchema: z.object({
         prompt: z.string().describe("Detailed English video prompt"),
       }),
-      execute: async ({ prompt }) => createVideoJob(prompt),
+      execute: async ({ prompt }) => safe(() => createVideoJob(prompt)),
     }),
   };
 
@@ -106,26 +115,26 @@ async function handleChat(request: Request) {
           baseURL: "https://api.groq.com/openai/v1",
           apiKey: groqKey,
         }).chat(hasImage ? "qwen/qwen3.8-27b" : "openai/gpt-oss-120b"),
-        system: SYSTEM_PROMPT,
+        system,
         messages: modelMessages,
         tools: {
           ...mediaTools,
           web_search: tool({
             description: "Busca en internet información actual (noticias, precios, datos). Úsala siempre que pidan buscar o necesites datos recientes.",
             inputSchema: z.object({ query: z.string() }),
-            execute: async ({ query }) => webSearch(query),
+            execute: async ({ query }) => safe(() => webSearch(query)),
           }),
           read_webpage: tool({
             description: "Lee el texto de una página web de los resultados para dar detalles.",
             inputSchema: z.object({ url: z.string() }),
-            execute: async ({ url }) => readPage(url),
+            execute: async ({ url }) => safe(() => readPage(url)),
           }),
         },
         stopWhen: stepCountIs(8),
       })
     : streamText({
         model: openai.responses(CHAT_MODEL),
-        system: SYSTEM_PROMPT,
+        system,
         messages: modelMessages,
         providerOptions: {
           openai: {

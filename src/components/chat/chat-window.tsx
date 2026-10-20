@@ -168,34 +168,14 @@ export function ChatWindow({
                   }
                   if (part.type === "tool-web_search") {
                     return (
-                      <Tool key={i} defaultOpen={false}>
-                        <ToolHeader
-                          type={part.type}
-                          state={part.state}
-                          title="Búsqueda web"
-                        />
-                        <ToolContent>
-                          <ToolInput input={part.input} />
-                          <ToolOutput output={undefined} errorText={part.errorText} />
-                        </ToolContent>
-                      </Tool>
+                      <ToolStatus key={i} part={part} label="🔎 Estoy buscando en la web" />
                     );
                   }
                   if (part.type === "tool-generate_image") {
                     const output = part.output as { path?: string } | undefined;
                     return (
                       <div key={i}>
-                        <Tool defaultOpen={false}>
-                          <ToolHeader
-                            type={part.type}
-                            state={part.state}
-                            title="Generación de imagen"
-                          />
-                          <ToolContent>
-                            <ToolInput input={part.input} />
-                            <ToolOutput output={undefined} errorText={part.errorText} />
-                          </ToolContent>
-                        </Tool>
+                        <ToolStatus part={part} label="🎨 Estoy generando tu imagen" />
                         {output?.path && (
                           <img
                             src={mediaUrl(output.path)}
@@ -211,17 +191,7 @@ export function ChatWindow({
                     const output = part.output as { jobId?: string } | undefined;
                     return (
                       <div key={i}>
-                        <Tool defaultOpen={false}>
-                          <ToolHeader
-                            type={part.type}
-                            state={part.state}
-                            title="Generación de video"
-                          />
-                          <ToolContent>
-                            <ToolInput input={part.input} />
-                            <ToolOutput output={undefined} errorText={part.errorText} />
-                          </ToolContent>
-                        </Tool>
+                        <ToolStatus part={part} label="🎬 Estoy generando tu video" />
                         {output?.jobId && <VideoJobCard jobId={output.jobId} token={token} />}
                       </div>
                     );
@@ -240,13 +210,7 @@ export function ChatWindow({
                       );
                     }
                     return (
-                      <Tool key={i} defaultOpen={false}>
-                        <ToolHeader type={part.type} state={part.state} title="Creando archivo" />
-                        <ToolContent>
-                          <ToolInput input={part.input} />
-                          <ToolOutput output={undefined} errorText={part.errorText} />
-                        </ToolContent>
-                      </Tool>
+                      <ToolStatus key={i} part={part} label="📄 Estoy creando tu archivo" />
                     );
                   }
                   return null;
@@ -379,4 +343,13 @@ function GeneratedFileCard({
       )}
     </div>
   );
+}
+
+function ToolStatus({ part, label }: { part: { state: string; output?: unknown; errorText?: string }; label: string }) {
+  const outErr = (part.output as { error?: string } | undefined)?.error;
+  if (part.state === "output-error" || outErr)
+    return <p className="text-sm text-destructive">⚠️ No se pudo completar: {outErr ?? part.errorText}</p>;
+  if (part.state === "output-available")
+    return <p className="text-xs text-muted-foreground">✅ {label.replace("Estoy ", "").replace(/ando |iendo /, "o ")}listo</p>;
+  return <Shimmer>{`${label}…`}</Shimmer>;
 }

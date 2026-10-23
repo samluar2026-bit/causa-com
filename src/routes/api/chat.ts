@@ -99,7 +99,7 @@ async function handleChat(request: Request) {
     memory = (past ?? [])
       .reverse()
       .map((r) => {
-        const d = r.data as UIMessage;
+        const d = r.data as unknown as UIMessage;
         const t = (d.parts ?? []).filter((p) => p.type === "text").map((p) => ("text" in p ? p.text : "")).join(" ");
         return t ? `${d.role === "user" ? "Usuario" : "Causa"}: ${t.slice(0, 300)}` : "";
       })

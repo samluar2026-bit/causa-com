@@ -95,8 +95,9 @@ export function ChatWindow({
 
   async function handleSubmit(message: PromptInputMessage) {
     if (!message.text.trim() && message.files.length === 0) return;
-    const files = await Promise.all(message.files.map(shrinkImage));
-    sendMessage({ text: message.text || "¿Qué ves en esta imagen?", files });
+    const files = await Promise.all(message.files.map(shrinkImage).map(async (f) => toDataUrl(await f)));
+    const hasHtml = files.some((f) => f.mediaType === "text/html");
+    sendMessage({ text: message.text || (hasHtml ? "Lee todo este HTML y su JavaScript, explícame qué hace y dame un resumen." : "¿Qué ves en esta imagen?"), files });
   }
 
   function mediaUrl(path: string) {
@@ -155,6 +156,9 @@ export function ChatWindow({
                         className="max-w-xs rounded-2xl border"
                       />
                     );
+                  }
+                  if (part.type === "file" && part.mediaType === "text/html") {
+                    return <UploadedHtmlPreview key={i} url={part.url} name={part.filename ?? "pagina.html"} />;
                   }
                   if (part.type === "file") {
                     return (
@@ -234,7 +238,7 @@ export function ChatWindow({
       <div className="mx-auto w-full max-w-3xl px-4 pb-4">
         <PromptInput
           onSubmit={handleSubmit}
-          accept="image/*,application/pdf"
+          accept="image/*,application/pdf,text/html,.html,.htm,.js,.css,.txt,.json"
           multiple
           maxFiles={4}
           maxFileSize={50 * 1024 * 1024}

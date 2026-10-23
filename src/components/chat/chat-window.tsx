@@ -237,7 +237,7 @@ export function ChatWindow({
           accept="image/*,application/pdf"
           multiple
           maxFiles={4}
-          maxFileSize={8 * 1024 * 1024}
+          maxFileSize={50 * 1024 * 1024}
           onError={(err) => toast.error(err.message)}
           className="rounded-3xl border bg-card shadow-sm"
         >

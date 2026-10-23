@@ -67,7 +67,45 @@ async function handleChat(request: Request) {
     fetch: runIdFetch.fetch,
   });
 
-  const modelMessages = await convertToModelMessages(messages);
+  // Uploaded HTML/text files: decode and hand the full source (incl. JavaScript) to the model as text.
+  const decodeDataUrl = (url: string) => {
+    const m = /^data:[^,]*?(;base64)?,(.*)$/s.exec(url);
+    if (!m) return "";
+    try {
+      return m[1] ? new TextDecoder().decode(Uint8Array.from(atob(m[2] ?? ""), (c) => c.charCodeAt(0))) : decodeURIComponent(m[2] ?? "");
+    } catch { return ""; }
+  };
+  const isTextFile = (t?: string) => !!t && (t.startsWith("text/") || /javascript|json|xml/.test(t));
+  const prepared = messages.map((m) => ({
+    ...m,
+    parts: (m.parts ?? []).map((p) =>
+      p.type === "file" && isTextFile(p.mediaType)
+        ? { type: "text" as const, text: `Archivo subido "${p.filename ?? "archivo"}" (contenido completo; léelo TODO, incluido el JavaScript, explica qué hace y resume si es largo):\n\`\`\`${p.mediaType?.includes("html") ? "html" : ""}\n${decodeDataUrl(p.url).slice(0, 120000)}\n\`\`\`` }
+        : p,
+    ),
+  })) as UIMessage[];
+  const modelMessages = await convertToModelMessages(prepared);
+
+  // Memory: recall recent exchanges from this visitor's other chats.
+  let memory = "";
+  try {
+    const { data: past } = await auth.supabase
+      .from("messages")
+      .select("data, thread_id")
+      .eq("user_id", auth.userId)
+      .neq("thread_id", threadId)
+      .order("created_at", { ascending: false })
+      .limit(30);
+    memory = (past ?? [])
+      .reverse()
+      .map((r) => {
+        const d = r.data as unknown as UIMessage;
+        const t = (d.parts ?? []).filter((p) => p.type === "text").map((p) => ("text" in p ? p.text : "")).join(" ");
+        return t ? `${d.role === "user" ? "Usuario" : "Causa"}: ${t.slice(0, 300)}` : "";
+      })
+      .filter(Boolean)
+      .join("\n");
+  } catch { /* memory is optional */ }
   // gpt-oss on Groq is text-only; route conversations with photos to a vision model.
   const hasImage = messages.some((m) => m.parts?.some((p) => p.type === "file" && p.mediaType?.startsWith("image/")));
 
@@ -78,7 +116,8 @@ async function handleChat(request: Request) {
       return { error: /402|credit|crédit/i.test(msg) ? "Sin créditos de Lovable para imágenes/videos." : msg.slice(0, 200) };
     }
   };
-  const system = SYSTEM_PROMPT + "\n\nDespués de usar cualquier herramienta, SIEMPRE escribe una respuesta final al usuario explicando el resultado. Si la herramienta devolvió un error, explícalo con palabras simples.";
+  const system = SYSTEM_PROMPT + "\n\nDespués de usar cualquier herramienta, SIEMPRE escribe una respuesta final al usuario explicando el resultado. Si la herramienta devolvió un error, explícalo con palabras simples." +
+    (memory ? `\n\nMemoria (conversaciones anteriores de este usuario; úsala para recordar sus datos y preferencias):\n${memory}` : "");
 
   const mediaTools = {
     generate_image: tool({

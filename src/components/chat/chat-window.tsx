@@ -95,8 +95,9 @@ export function ChatWindow({
 
   async function handleSubmit(message: PromptInputMessage) {
     if (!message.text.trim() && message.files.length === 0) return;
-    const files = await Promise.all(message.files.map(shrinkImage));
-    sendMessage({ text: message.text || "¿Qué ves en esta imagen?", files });
+    const files = await Promise.all(message.files.map(shrinkImage).map(async (f) => toDataUrl(await f)));
+    const hasHtml = files.some((f) => f.mediaType === "text/html");
+    sendMessage({ text: message.text || (hasHtml ? "Lee todo este HTML y su JavaScript, explícame qué hace y dame un resumen." : "¿Qué ves en esta imagen?"), files });
   }
 
   function mediaUrl(path: string) {
@@ -155,6 +156,9 @@ export function ChatWindow({
                         className="max-w-xs rounded-2xl border"
                       />
                     );
+                  }
+                  if (part.type === "file" && part.mediaType === "text/html") {
+                    return <UploadedHtmlPreview key={i} url={part.url} name={part.filename ?? "pagina.html"} />;
                   }
                   if (part.type === "file") {
                     return (
@@ -234,7 +238,7 @@ export function ChatWindow({
       <div className="mx-auto w-full max-w-3xl px-4 pb-4">
         <PromptInput
           onSubmit={handleSubmit}
-          accept="image/*,application/pdf"
+          accept="image/*,application/pdf,text/html,.html,.htm,.js,.css,.txt,.json"
           multiple
           maxFiles={4}
           maxFileSize={50 * 1024 * 1024}
@@ -404,4 +408,57 @@ async function shrinkImage<T extends { mediaType?: string; url: string }>(file: 
   } catch {
     return file;
   }
+}
+
+// Make sure uploads travel as data URLs and HTML files get the right type.
+async function toDataUrl<T extends { mediaType?: string; url: string; filename?: string }>(file: T): Promise<T> {
+  let f = file;
+  if (/\.html?$/i.test(f.filename ?? "") && f.mediaType !== "text/html") f = { ...f, mediaType: "text/html" };
+  else if (!f.mediaType && /\.(js|css|txt|json)$/i.test(f.filename ?? "")) f = { ...f, mediaType: "text/plain" };
+  if (!f.url.startsWith("blob:")) return f;
+  const blob = await (await fetch(f.url)).blob();
+  const url = await new Promise<string>((res) => {
+    const r = new FileReader();
+    r.onload = () => res(String(r.result));
+    r.readAsDataURL(blob);
+  });
+  return { ...f, url };
+}
+
+function decodeHtml(url: string) {
+  const m = /^data:[^,]*?(;base64)?,(.*)$/s.exec(url);
+  if (!m) return "";
+  try {
+    return m[1]
+      ? new TextDecoder().decode(Uint8Array.from(atob(m[2] ?? ""), (c) => c.charCodeAt(0)))
+      : decodeURIComponent(m[2] ?? "");
+  } catch {
+    return "";
+  }
+}
+
+// Uploaded HTML runs in a private sandbox: scripts work, but no access to the app, cookies or storage.
+function UploadedHtmlPreview({ url, name }: { url: string; name: string }) {
+  const [open, setOpen] = useState(true);
+  const html = decodeHtml(url);
+  return (
+    <div className="w-full overflow-hidden rounded-2xl border bg-card">
+      <div className="flex items-center justify-between gap-2 px-3 py-2 text-sm">
+        <span className="flex items-center gap-2 truncate">
+          <FileText className="size-4 text-primary" /> {name}
+        </span>
+        <button type="button" className="rounded-lg border px-2 py-1 text-xs hover:bg-accent" onClick={() => setOpen((o) => !o)}>
+          {open ? "Ocultar previa" : "Ver previa"}
+        </button>
+      </div>
+      {open && (
+        <iframe
+          title={name}
+          srcDoc={html}
+          sandbox="allow-scripts allow-modals allow-pointer-lock"
+          className="h-[28rem] w-full border-t bg-background"
+        />
+      )}
+    </div>
+  );
 }

@@ -93,9 +93,10 @@ export function ChatWindow({
     if (!busy) textareaRef.current?.focus();
   }, [busy, threadId]);
 
-  function handleSubmit(message: PromptInputMessage) {
+  async function handleSubmit(message: PromptInputMessage) {
     if (!message.text.trim() && message.files.length === 0) return;
-    sendMessage({ text: message.text, files: message.files });
+    const files = await Promise.all(message.files.map(shrinkImage));
+    sendMessage({ text: message.text || "¿Qué ves en esta imagen?", files });
   }
 
   function mediaUrl(path: string) {

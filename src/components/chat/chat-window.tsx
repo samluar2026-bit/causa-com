@@ -93,9 +93,10 @@ export function ChatWindow({
     if (!busy) textareaRef.current?.focus();
   }, [busy, threadId]);
 
-  function handleSubmit(message: PromptInputMessage) {
+  async function handleSubmit(message: PromptInputMessage) {
     if (!message.text.trim() && message.files.length === 0) return;
-    sendMessage({ text: message.text, files: message.files });
+    const files = await Promise.all(message.files.map(shrinkImage));
+    sendMessage({ text: message.text || "¿Qué ves en esta imagen?", files });
   }
 
   function mediaUrl(path: string) {
@@ -236,7 +237,7 @@ export function ChatWindow({
           accept="image/*,application/pdf"
           multiple
           maxFiles={4}
-          maxFileSize={8 * 1024 * 1024}
+          maxFileSize={50 * 1024 * 1024}
           onError={(err) => toast.error(err.message)}
           className="rounded-3xl border bg-card shadow-sm"
         >
@@ -382,4 +383,25 @@ function ToolStatus({ part, label }: { part: { state: string; output?: unknown; 
   if (part.state === "output-available")
     return <p className="text-xs text-muted-foreground">✅ ¡Listo!</p>;
   return <Shimmer>{`${label}…`}</Shimmer>;
+}
+
+// Phone photos are often several MB; the vision model rejects large images.
+// Resize to max 1600px JPEG so any photo can be read.
+async function shrinkImage<T extends { mediaType?: string; url: string }>(file: T): Promise<T> {
+  if (!file.mediaType?.startsWith("image/") || file.mediaType === "image/gif") return file;
+  try {
+    const img = new Image();
+    img.src = file.url;
+    await img.decode();
+    const scale = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(img.naturalWidth * scale);
+    canvas.height = Math.round(img.naturalHeight * scale);
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return file;
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    return { ...file, mediaType: "image/jpeg", url: canvas.toDataURL("image/jpeg", 0.85) };
+  } catch {
+    return file;
+  }
 }

@@ -8,3 +8,4 @@
 - [ ] Add isolated full-screen website previews, checks and bounded retries.
 - [ ] Add project settings, publication, editable public links and a gallery with visits and likes.
 - [ ] Keep API credentials private; never include them in generated/public files.
+- [ ] Add a screen to review and delete remembered chat data; deleted memories must not be recalled again.

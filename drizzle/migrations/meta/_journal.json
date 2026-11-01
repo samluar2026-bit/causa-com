@@ -15,6 +15,13 @@
       "when": 1792199417184,
       "tag": "0001_guest_chat_sessions",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1793512555719,
+      "tag": "0002_causa_web_projects_and_memory_controls",
+      "breakpoints": true
     }
   ]
 }

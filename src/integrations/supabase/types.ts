@@ -88,6 +88,38 @@ export type Database = {
         }
         Relationships: []
       }
+      published_web_projects: {
+        Row: {
+          files: Json
+          id: string
+          published_at: string
+          slug: string
+          title: string
+        }
+        Insert: {
+          files: Json
+          id: string
+          published_at?: string
+          slug: string
+          title: string
+        }
+        Update: {
+          files?: Json
+          id?: string
+          published_at?: string
+          slug?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "published_web_projects_id_fkey"
+            columns: ["id"]
+            isOneToOne: true
+            referencedRelation: "web_projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       threads: {
         Row: {
           created_at: string
@@ -112,12 +144,114 @@ export type Database = {
         }
         Relationships: []
       }
+      visitor_memory_controls: {
+        Row: {
+          excluded_ids: string[]
+          forgotten_before: string | null
+          visitor_id: string
+        }
+        Insert: {
+          excluded_ids?: string[]
+          forgotten_before?: string | null
+          visitor_id: string
+        }
+        Update: {
+          excluded_ids?: string[]
+          forgotten_before?: string | null
+          visitor_id?: string
+        }
+        Relationships: []
+      }
+      web_project_reactions: {
+        Row: {
+          liked: boolean
+          project_id: string
+          visited_at: string
+          visitor_id: string
+        }
+        Insert: {
+          liked?: boolean
+          project_id: string
+          visited_at?: string
+          visitor_id: string
+        }
+        Update: {
+          liked?: boolean
+          project_id?: string
+          visited_at?: string
+          visitor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "web_project_reactions_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "published_web_projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      web_projects: {
+        Row: {
+          answers: Json
+          approved: boolean
+          brief: string
+          created_at: string
+          files: Json
+          id: string
+          questions: Json
+          repair_count: number
+          revision: number
+          thread_id: string
+          title: string
+          updated_at: string
+          visitor_id: string
+        }
+        Insert: {
+          answers?: Json
+          approved?: boolean
+          brief: string
+          created_at?: string
+          files?: Json
+          id?: string
+          questions?: Json
+          repair_count?: number
+          revision?: number
+          thread_id: string
+          title: string
+          updated_at?: string
+          visitor_id: string
+        }
+        Update: {
+          answers?: Json
+          approved?: boolean
+          brief?: string
+          created_at?: string
+          files?: Json
+          id?: string
+          questions?: Json
+          repair_count?: number
+          revision?: number
+          thread_id?: string
+          title?: string
+          updated_at?: string
+          visitor_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      public_web_project_counts: {
+        Args: never
+        Returns: {
+          likes: number
+          project_id: string
+          visits: number
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never

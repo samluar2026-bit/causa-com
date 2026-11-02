@@ -89,14 +89,10 @@ async function handleChat(request: Request) {
   // Memory: recall recent exchanges from this visitor's other chats.
   let memory = "";
   try {
-    const { data: past } = await auth.supabase
-      .from("messages")
-      .select("data, thread_id")
-      .eq("user_id", auth.userId)
-      .neq("thread_id", threadId)
-      .order("created_at", { ascending: false })
-      .limit(30);
-    memory = (past ?? [])
+    const { rememberedMessages } = await import("@/lib/memory.server");
+    const { rows } = await rememberedMessages();
+    const past = rows.filter((r) => r.thread_id !== threadId).slice(0, 30);
+    memory = past
       .reverse()
       .map((r) => {
         const d = r.data as unknown as UIMessage;

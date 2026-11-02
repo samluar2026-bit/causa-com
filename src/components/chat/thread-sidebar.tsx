@@ -78,8 +78,9 @@ export function ThreadSidebar({ activeThreadId }: { activeThreadId: string }) {
         )}
       </div>
 
-      <div className="border-t px-4 py-3 text-xs text-muted-foreground">
-        Chats de este navegador
+      <div className="flex items-center justify-between border-t px-4 py-3 text-xs text-muted-foreground">
+        <span>Chats de este navegador</span>
+        <Link to="/memoria" className="font-semibold text-primary hover:underline">Memoria</Link>
       </div>
     </div>
   );

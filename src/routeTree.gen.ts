@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as MemoriaRouteImport } from './routes/memoria'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as ApiMediaRouteImport } from './routes/api/media'
 import { Route as ApiVideoStatusRouteImport } from './routes/api/video-status'
@@ -25,6 +26,11 @@ const IndexRoute = IndexRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MemoriaRoute = MemoriaRouteImport.update({
+  id: '/memoria',
+  path: '/memoria',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiChatRoute = ApiChatRouteImport.update({
@@ -56,6 +62,7 @@ const ChatThreadIdRoute = ChatThreadIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/memoria': typeof MemoriaRoute
   '/api/chat': typeof ApiChatRoute
   '/api/media': typeof ApiMediaRoute
   '/api/video-status': typeof ApiVideoStatusRoute
@@ -65,6 +72,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/memoria': typeof MemoriaRoute
   '/api/chat': typeof ApiChatRoute
   '/api/media': typeof ApiMediaRoute
   '/api/video-status': typeof ApiVideoStatusRoute
@@ -75,6 +83,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/memoria': typeof MemoriaRoute
   '/api/chat': typeof ApiChatRoute
   '/api/media': typeof ApiMediaRoute
   '/api/video-status': typeof ApiVideoStatusRoute
@@ -86,6 +95,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/memoria'
     | '/api/chat'
     | '/api/media'
     | '/api/video-status'
@@ -95,6 +105,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
+    | '/memoria'
     | '/api/chat'
     | '/api/media'
     | '/api/video-status'
@@ -104,6 +115,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/auth'
+    | '/memoria'
     | '/api/chat'
     | '/api/media'
     | '/api/video-status'
@@ -114,6 +126,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthRoute: typeof AuthRoute
+  MemoriaRoute: typeof MemoriaRoute
   ApiChatRoute: typeof ApiChatRoute
   ApiMediaRoute: typeof ApiMediaRoute
   ApiVideoStatusRoute: typeof ApiVideoStatusRoute
@@ -135,6 +148,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/memoria': {
+      id: '/memoria'
+      path: '/memoria'
+      fullPath: '/memoria'
+      preLoaderRoute: typeof MemoriaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/chat': {
@@ -178,6 +198,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthRoute: AuthRoute,
+  MemoriaRoute: MemoriaRoute,
   ApiChatRoute: ApiChatRoute,
   ApiMediaRoute: ApiMediaRoute,
   ApiVideoStatusRoute: ApiVideoStatusRoute,

@@ -26,7 +26,10 @@ import { Reasoning, ReasoningContent, ReasoningTrigger } from "@/components/ai-e
 import { Shimmer } from "@/components/ai-elements/shimmer";
 import { Tool, ToolContent, ToolHeader, ToolInput, ToolOutput } from "@/components/ai-elements/tool";
 import { VideoJobCard } from "@/components/chat/video-job-card";
-import causaLogo from "@/assets/causa-logo.png";
+import { CausaIcon, CausaIdentity } from "./causa-icon";
+import { WebProjectCard } from "./web-project-card";
+import { Button } from "@/components/ui/button";
+import { Paperclip } from "lucide-react";
 
 const SUGGESTIONS = [
   "¡Hola causa! ¿Qué puedes hacer? 👋",
@@ -43,7 +46,7 @@ function AttachmentPreview() {
       {attachments.files.map((f) => (
         <div
           key={f.id}
-          className="relative flex items-center gap-2 rounded-xl border bg-card px-3 py-2 text-xs"
+          className="relative flex items-center gap-2 rounded-lg border bg-card px-3 py-2 text-xs"
         >
           {f.mediaType?.startsWith("image/") ? (
             <img src={f.url} alt={f.filename ?? "adjunto"} className="size-8 rounded-lg object-cover" />
@@ -51,14 +54,14 @@ function AttachmentPreview() {
             <FileText className="size-4 text-primary" />
           )}
           <span className="max-w-32 truncate">{f.filename ?? "archivo"}</span>
-          <button
+          <Button
             type="button"
             aria-label="Quitar archivo"
             onClick={() => attachments.remove(f.id)}
             className="rounded-full p-0.5 text-muted-foreground hover:bg-accent hover:text-foreground"
           >
             <X className="size-3" />
-          </button>
+          </Button>
         </div>
       ))}
     </div>
@@ -110,20 +113,20 @@ export function ChatWindow({
         <ConversationContent className="mx-auto w-full max-w-3xl gap-6 px-4 py-6">
           {messages.length === 0 && (
             <ConversationEmptyState
-              icon={<img src={causaLogo} alt="Causa" className="size-20" width={80} height={80} />}
-              title="¡Hola, causa! 👋"
-              description="Pregúntame lo que sea: busco en la web, creo imágenes, videos, documentos y archivos, y analizo tus archivos 😄"
+              icon={<CausaIcon className="size-20" />}
+              title="Causa"
+              description="¿Qué hacemos hoy, causa?"
             >
               <div className="mt-6 grid w-full max-w-lg grid-cols-1 gap-2 sm:grid-cols-2">
                 {SUGGESTIONS.map((s) => (
-                  <button
+                  <Button
                     key={s}
                     type="button"
                     onClick={() => sendMessage({ text: s })}
-                    className="rounded-2xl border bg-card px-4 py-3 text-left text-sm shadow-sm transition-colors hover:bg-accent"
+                    className="rounded-lg border bg-card px-4 py-3 text-left text-sm shadow-sm transition-colors hover:bg-accent"
                   >
                     {s}
-                  </button>
+                  </Button>
                 ))}
               </div>
             </ConversationEmptyState>
@@ -132,6 +135,7 @@ export function ChatWindow({
           {messages.map((message) => (
             <Message key={message.id} from={message.role}>
               <MessageContent>
+                {message.role === "assistant" && <CausaIdentity />}
                 {message.parts.map((part, i) => {
                   if (part.type === "reasoning") {
                     return (
@@ -153,7 +157,7 @@ export function ChatWindow({
                         key={i}
                         src={part.url}
                         alt={part.filename ?? "imagen subida"}
-                        className="max-w-xs rounded-2xl border"
+                        className="max-w-xs rounded-lg border"
                       />
                     );
                   }
@@ -164,13 +168,24 @@ export function ChatWindow({
                     return (
                       <div
                         key={i}
-                        className="flex items-center gap-2 rounded-xl border bg-card px-3 py-2 text-sm"
+                        className="flex items-center gap-2 rounded-lg border bg-card px-3 py-2 text-sm"
                       >
                         <FileText className="size-4 text-primary" />
                         {part.filename ?? "archivo"}
                       </div>
                     );
                   }
+                  if (part.type === "tool-plan_website") {
+                    const out = part.output as { id?: string; error?: string } | undefined;
+                    return out?.id ? <WebProjectCard key={i} id={out.id} busy={busy} onContinue={text => { void sendMessage({ text }); }} /> : <ToolStatus key={i} part={part} label="Preparando el plan de tu web" />;
+                  }
+                  if (part.type === "tool-write_website_file" || part.type === "tool-check_website") {
+                    const input = part.input as { path?: string; projectId?: string } | undefined;
+                    const output = part.output as { projectId?: string } | undefined;
+                    return <div key={i}><ToolStatus part={part} label={part.type === "tool-check_website" ? "Revisando la web" : `Creando ${input?.path ?? 'archivo'}`} />{part.type === "tool-check_website" && output?.projectId && <WebProjectCard id={output.projectId} busy={busy} onContinue={text => { void sendMessage({ text }); }} />}</div>;
+                  }
+                  if (part.type === "tool-read_webpage") return <ToolStatus key={i} part={part} label="Leyendo la página" />;
+                  if (part.type === "tool-read_website") return <ToolStatus key={i} part={part} label="Leyendo los archivos de tu web" />;
                   if (part.type === "tool-web_search") {
                     return (
                       <ToolStatus key={i} part={part} label="🔎 Estoy buscando en la web" />
@@ -185,7 +200,7 @@ export function ChatWindow({
                           <img
                             src={mediaUrl(output.path)}
                             alt="Imagen generada por Causa"
-                            className="mt-2 w-full max-w-md rounded-2xl border shadow-sm"
+                            className="mt-2 w-full max-w-md rounded-lg border shadow-sm"
                             loading="lazy"
                           />
                         )}
@@ -227,7 +242,7 @@ export function ChatWindow({
           {status === "submitted" && (
             <Message from="assistant">
               <MessageContent>
-                <Shimmer>Pensando como un verdadero causa…</Shimmer>
+                <CausaIdentity /><Shimmer>Preparando tu respuesta…</Shimmer>
               </MessageContent>
             </Message>
           )}
@@ -249,7 +264,7 @@ export function ChatWindow({
           <PromptInputTextarea
             ref={textareaRef}
             autoFocus
-            placeholder="Escríbele a Causa… 😄"
+            placeholder="Escríbele a Causa…"
             className="min-h-14"
           />
           <PromptInputFooter className="justify-between">
@@ -270,13 +285,13 @@ export function ChatWindow({
 function AttachButton() {
   const attachments = usePromptInputAttachments();
   return (
-    <button
+    <Button
       type="button"
       onClick={() => attachments.openFileDialog()}
       className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
     >
-      📎 Subir imagen o PDF
-    </button>
+      <Paperclip className="size-4" /> Adjuntar
+    </Button>
   );
 }
 
@@ -329,9 +344,9 @@ function GeneratedFileCard({
   const Icon = isHtml || output.kind === "plain" ? FileCode2 : FileText;
 
   return (
-    <div className={cn("mt-2 w-full rounded-2xl border bg-card shadow-sm", showPreview ? "max-w-2xl" : "max-w-md")}>
+    <div className={cn("mt-2 w-full rounded-lg border bg-card shadow-sm", showPreview ? "max-w-2xl" : "max-w-md")}>
       <div className="flex items-center gap-3 px-4 py-3">
-        <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent">
+        <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-accent">
           <Icon className="size-5 text-primary" />
         </div>
         <div className="min-w-0 flex-1">
@@ -341,16 +356,16 @@ function GeneratedFileCard({
           </p>
         </div>
         {canPreview && (
-          <button
+          <Button
             type="button"
             disabled={!blob}
             onClick={() => setShowPreview(v => !v)}
             className="rounded-full border px-3 py-1.5 text-xs font-medium transition-colors hover:bg-accent"
           >
             {showPreview ? "Ocultar" : "Ver previa"}
-          </button>
+          </Button>
         )}
-        <button
+        <Button
           type="button"
           onClick={download}
           disabled={!blob}
@@ -358,7 +373,7 @@ function GeneratedFileCard({
         >
           <Download className="size-3.5" />
           Descargar
-        </button>
+        </Button>
       </div>
       {failed && <p className="px-4 pb-3 text-xs text-destructive">No se pudo cargar el archivo. Recarga la página.</p>}
       {showPreview && blobUrl && (
@@ -442,14 +457,14 @@ function UploadedHtmlPreview({ url, name }: { url: string; name: string }) {
   const [open, setOpen] = useState(true);
   const html = decodeHtml(url);
   return (
-    <div className="w-full overflow-hidden rounded-2xl border bg-card">
+    <div className="w-full overflow-hidden rounded-lg border bg-card">
       <div className="flex items-center justify-between gap-2 px-3 py-2 text-sm">
         <span className="flex items-center gap-2 truncate">
           <FileText className="size-4 text-primary" /> {name}
         </span>
-        <button type="button" className="rounded-lg border px-2 py-1 text-xs hover:bg-accent" onClick={() => setOpen((o) => !o)}>
+        <Button type="button" className="rounded-lg border px-2 py-1 text-xs hover:bg-accent" onClick={() => setOpen((o) => !o)}>
           {open ? "Ocultar previa" : "Ver previa"}
-        </button>
+        </Button>
       </div>
       {open && (
         <iframe

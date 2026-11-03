@@ -16,6 +16,8 @@ import {
 import { guestSession } from "@/lib/guest-session.server";
 import { generateFileToStorage } from "@/lib/file-generation.server";
 import { readPage, webSearch } from "@/lib/web-search.server";
+import { planWeb, writeWebFile, inspectWeb, ownedProject } from '@/lib/web-project.server';
+import { projectPlanSchema, projectFileSchema } from '@/lib/web-project';
 
 export const Route = createFileRoute("/api/chat")({
   server: { handlers: { POST: ({ request }) => handleChat(request) } },
@@ -90,7 +92,7 @@ async function handleChat(request: Request) {
   let memory = "";
   try {
     const { rememberedMessages } = await import("@/lib/memory.server");
-    const { rows } = await rememberedMessages();
+    const { rows } = await Promise.race([rememberedMessages(), new Promise<{ rows: [] }>(resolve => setTimeout(() => resolve({ rows: [] }), 1500))]);
     const past = rows.filter((r) => r.thread_id !== threadId).slice(0, 30);
     memory = past
       .reverse()
@@ -116,6 +118,30 @@ async function handleChat(request: Request) {
     (memory ? `\n\nMemoria (conversaciones anteriores de este usuario; úsala para recordar sus datos y preferencias):\n${memory}` : "");
 
   const mediaTools = {
+    plan_website: tool({
+      description: 'Planifica una web con hasta 10 preguntas relevantes y espera aprobación antes de crear archivos.',
+      inputSchema: projectPlanSchema,
+      execute: async input => safe(() => planWeb(threadId, input)),
+    }),
+    read_website: tool({
+      description: 'Lee el proyecto privado actual, aprobación, respuestas y archivos antes de crear o modificar.',
+      inputSchema: z.object({ projectId: z.string().uuid() }),
+      execute: async ({ projectId }) => safe(async () => {
+        const { project } = await ownedProject(projectId);
+        if (project.thread_id !== threadId) throw new Error('Proyecto de otro chat.');
+        return { projectId, approved: project.approved, answers: project.answers, files: project.files, brief: project.brief };
+      }),
+    }),
+    write_website_file: tool({
+      description: 'Crea o modifica un archivo completo del proyecto aprobado. No incluye secretos. Usa nombres de funciones elegidos por el usuario.',
+      inputSchema: projectFileSchema,
+      execute: async input => safe(() => writeWebFile(input, threadId)),
+    }),
+    check_website: tool({
+      description: 'Comprueba sintaxis y referencias reales. Corrige errores si retryAllowed; máximo 3 reintentos.',
+      inputSchema: z.object({ projectId: z.string().uuid() }),
+      execute: async ({ projectId }) => safe(() => inspectWeb(projectId, threadId)),
+    }),
     generate_image: tool({
       description:
         "Genera una imagen a partir de una descripción. Escribe el prompt en inglés, con detalle de estilo, composición e iluminación.",
@@ -165,7 +191,7 @@ async function handleChat(request: Request) {
             execute: async ({ url }) => safe(() => readPage(url)),
           }),
         },
-        stopWhen: stepCountIs(8),
+        stopWhen: stepCountIs(20),
       })
     : streamText({
         model: openai.responses(CHAT_MODEL),
@@ -184,6 +210,7 @@ async function handleChat(request: Request) {
           web_search: openai.tools.webSearch(),
           ...mediaTools,
         },
+        stopWhen: stepCountIs(20),
       });
 
   const response = result.toUIMessageStreamResponse({
@@ -211,12 +238,12 @@ async function handleChat(request: Request) {
               textPart && "text" in textPart
                 ? textPart.text.slice(0, 60) || "Nuevo chat"
                 : "Nuevo chat";
-            await supabaseAdmin.from("threads").update({ title }).eq("id", threadId);
+            await supabaseAdmin.from("threads").update({ title }).eq("id", threadId).eq('user_id', auth.userId);
           }
           await supabaseAdmin
             .from("threads")
             .update({ updated_at: new Date().toISOString() })
-            .eq("id", threadId);
+            .eq("id", threadId).eq('user_id', auth.userId);
         } catch (err) {
           console.error("Message persistence error:", err);
         }

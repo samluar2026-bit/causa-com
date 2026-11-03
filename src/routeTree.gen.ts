@@ -12,11 +12,13 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as MemoriaRouteImport } from './routes/memoria'
+import { Route as ProyectosRouteImport } from './routes/proyectos'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as ApiMediaRouteImport } from './routes/api/media'
 import { Route as ApiVideoStatusRouteImport } from './routes/api/video-status'
 import { Route as ChatIndexRouteImport } from './routes/chat.index'
 import { Route as ChatThreadIdRouteImport } from './routes/chat.$threadId'
+import { Route as WebSlugRouteImport } from './routes/web.$slug'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -31,6 +33,11 @@ const AuthRoute = AuthRouteImport.update({
 const MemoriaRoute = MemoriaRouteImport.update({
   id: '/memoria',
   path: '/memoria',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProyectosRoute = ProyectosRouteImport.update({
+  id: '/proyectos',
+  path: '/proyectos',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiChatRoute = ApiChatRouteImport.update({
@@ -58,25 +65,34 @@ const ChatThreadIdRoute = ChatThreadIdRouteImport.update({
   path: '/chat/$threadId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const WebSlugRoute = WebSlugRouteImport.update({
+  id: '/web/$slug',
+  path: '/web/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/memoria': typeof MemoriaRoute
+  '/proyectos': typeof ProyectosRoute
   '/api/chat': typeof ApiChatRoute
   '/api/media': typeof ApiMediaRoute
   '/api/video-status': typeof ApiVideoStatusRoute
   '/chat/$threadId': typeof ChatThreadIdRoute
+  '/web/$slug': typeof WebSlugRoute
   '/chat/': typeof ChatIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/memoria': typeof MemoriaRoute
+  '/proyectos': typeof ProyectosRoute
   '/api/chat': typeof ApiChatRoute
   '/api/media': typeof ApiMediaRoute
   '/api/video-status': typeof ApiVideoStatusRoute
   '/chat/$threadId': typeof ChatThreadIdRoute
+  '/web/$slug': typeof WebSlugRoute
   '/chat': typeof ChatIndexRoute
 }
 export interface FileRoutesById {
@@ -84,10 +100,12 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/memoria': typeof MemoriaRoute
+  '/proyectos': typeof ProyectosRoute
   '/api/chat': typeof ApiChatRoute
   '/api/media': typeof ApiMediaRoute
   '/api/video-status': typeof ApiVideoStatusRoute
   '/chat/$threadId': typeof ChatThreadIdRoute
+  '/web/$slug': typeof WebSlugRoute
   '/chat/': typeof ChatIndexRoute
 }
 export interface FileRouteTypes {
@@ -96,30 +114,36 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/memoria'
+    | '/proyectos'
     | '/api/chat'
     | '/api/media'
     | '/api/video-status'
     | '/chat/$threadId'
+    | '/web/$slug'
     | '/chat/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/auth'
     | '/memoria'
+    | '/proyectos'
     | '/api/chat'
     | '/api/media'
     | '/api/video-status'
     | '/chat/$threadId'
+    | '/web/$slug'
     | '/chat'
   id:
     | '__root__'
     | '/'
     | '/auth'
     | '/memoria'
+    | '/proyectos'
     | '/api/chat'
     | '/api/media'
     | '/api/video-status'
     | '/chat/$threadId'
+    | '/web/$slug'
     | '/chat/'
   fileRoutesById: FileRoutesById
 }
@@ -127,10 +151,12 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthRoute: typeof AuthRoute
   MemoriaRoute: typeof MemoriaRoute
+  ProyectosRoute: typeof ProyectosRoute
   ApiChatRoute: typeof ApiChatRoute
   ApiMediaRoute: typeof ApiMediaRoute
   ApiVideoStatusRoute: typeof ApiVideoStatusRoute
   ChatThreadIdRoute: typeof ChatThreadIdRoute
+  WebSlugRoute: typeof WebSlugRoute
   ChatIndexRoute: typeof ChatIndexRoute
 }
 
@@ -155,6 +181,13 @@ declare module '@tanstack/react-router' {
       path: '/memoria'
       fullPath: '/memoria'
       preLoaderRoute: typeof MemoriaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/proyectos': {
+      id: '/proyectos'
+      path: '/proyectos'
+      fullPath: '/proyectos'
+      preLoaderRoute: typeof ProyectosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/chat': {
@@ -192,6 +225,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ChatThreadIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/web/$slug': {
+      id: '/web/$slug'
+      path: '/web/$slug'
+      fullPath: '/web/$slug'
+      preLoaderRoute: typeof WebSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -199,10 +239,12 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthRoute: AuthRoute,
   MemoriaRoute: MemoriaRoute,
+  ProyectosRoute: ProyectosRoute,
   ApiChatRoute: ApiChatRoute,
   ApiMediaRoute: ApiMediaRoute,
   ApiVideoStatusRoute: ApiVideoStatusRoute,
   ChatThreadIdRoute: ChatThreadIdRoute,
+  WebSlugRoute: WebSlugRoute,
   ChatIndexRoute: ChatIndexRoute,
 }
 export const routeTree = rootRouteImport

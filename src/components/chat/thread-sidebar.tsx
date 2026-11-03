@@ -8,7 +8,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { listGuestThreads, deleteGuestThread } from "@/lib/guest-chat.functions";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import causaLogo from "@/assets/causa-logo.png";
+import { CausaIcon } from "./causa-icon";
+import { Globe, Brain } from "lucide-react";
 
 export function ThreadSidebar({ activeThreadId }: { activeThreadId: string }) {
   const navigate = useNavigate();
@@ -29,7 +30,7 @@ export function ThreadSidebar({ activeThreadId }: { activeThreadId: string }) {
   const content = (
     <div className="flex h-full flex-col">
       <div className="flex items-center gap-2.5 px-4 pb-4 pt-5">
-        <img src={causaLogo} alt="Causa" className="size-8" width={32} height={32} />
+        <CausaIcon className="size-8" />
         <span className="font-display text-lg font-bold">Causa</span>
       </div>
 
@@ -37,19 +38,20 @@ export function ThreadSidebar({ activeThreadId }: { activeThreadId: string }) {
         <Link
           to="/chat"
           onClick={() => setOpen(false)}
-          className="flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
+          className="flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
         >
           <MessageSquarePlus className="size-4" />
           Nuevo chat
         </Link>
       </div>
 
+      <Button variant="ghost" className="mx-3 mt-2 justify-start" asChild><Link to="/proyectos"><Globe className="size-4" />Proyectos publicados</Link></Button>
       <div className="mt-4 flex-1 space-y-1 overflow-y-auto px-3 pb-3">
         {threads?.map((t) => (
           <div
             key={t.id}
             className={cn(
-              "group flex items-center gap-1 rounded-xl pr-1 transition-colors",
+              "group flex items-center gap-1 rounded-lg pr-1 transition-colors",
               t.id === activeThreadId ? "bg-accent" : "hover:bg-accent/60",
             )}
           >
@@ -57,7 +59,7 @@ export function ThreadSidebar({ activeThreadId }: { activeThreadId: string }) {
               to="/chat/$threadId"
               params={{ threadId: t.id }}
               onClick={() => setOpen(false)}
-              className="min-w-0 flex-1 truncate rounded-xl px-3 py-2.5 text-sm"
+              className="min-w-0 flex-1 truncate rounded-lg px-3 py-2.5 text-sm"
             >
               {t.title}
             </Link>
@@ -80,7 +82,7 @@ export function ThreadSidebar({ activeThreadId }: { activeThreadId: string }) {
 
       <div className="flex items-center justify-between border-t px-4 py-3 text-xs text-muted-foreground">
         <span>Chats de este navegador</span>
-        <Link to="/memoria" className="font-semibold text-primary hover:underline">Memoria</Link>
+        <Button variant="ghost" size="sm" asChild><Link to="/memoria"><Brain className="size-4" />Memoria</Link></Button>
       </div>
     </div>
   );
@@ -92,7 +94,7 @@ export function ThreadSidebar({ activeThreadId }: { activeThreadId: string }) {
         type="button"
         aria-label="Abrir menú"
         onClick={() => setOpen(true)}
-        className="fixed left-3 top-3 z-40 rounded-xl border bg-card p-2 shadow-sm md:hidden"
+        className="fixed left-3 top-3 z-40 rounded-lg border bg-card p-2 shadow-sm md:hidden"
       >
         <Menu className="size-5" />
       </Button>

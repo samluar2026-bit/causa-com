@@ -8,4 +8,7 @@
 - [ ] Add isolated full-screen website previews, checks and bounded retries.
 - [ ] Add project settings, publication, editable public links and a gallery with visits and likes.
 - [ ] Keep API credentials private; never include them in generated/public files.
-- [x] Add a screen to review and delete remembered chat data; deleted memories must not be recalled again.- [ ] Node.js execution: not possible on the app's servers; needs a decision.
+- [x] Add a screen to review and delete remembered chat data; deleted memories must not be recalled again.
+- [ ] Add black ghost-like Causa interface and assistant identity above each answer.
+- [ ] Add private named secret cards and safe environment templates; allow requested website function renaming.
+- [ ] Node.js execution: requires an external execution service, unavailable on current hosting.

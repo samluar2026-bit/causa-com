@@ -191,6 +191,35 @@ export type Database = {
           },
         ]
       }
+      web_project_secrets: {
+        Row: {
+          encrypted_value: string
+          name: string
+          project_id: string
+          updated_at: string
+        }
+        Insert: {
+          encrypted_value: string
+          name: string
+          project_id: string
+          updated_at?: string
+        }
+        Update: {
+          encrypted_value?: string
+          name?: string
+          project_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "web_project_secrets_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "web_projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       web_projects: {
         Row: {
           answers: Json

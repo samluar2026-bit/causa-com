@@ -41,7 +41,12 @@ export function checkProject(files: ProjectFiles) {
 export function bundleProject(files: ProjectFiles, nonce = '') {
   const doc = parse(files['index.html'] ?? '<html><body>La web aún no está preparada.</body></html>');
   const escapeScript = (s: string) => s.replace(/<\/script/gi, '<\\/script');
-  const dataUrl = (path: string) => `data:${path.endsWith('.svg') ? 'image/svg+xml' : path.endsWith('.css') ? 'text/css' : 'text/javascript'};base64,${btoa(String.fromCharCode(...new TextEncoder().encode(files[path] ?? '')))}`;
+  const dataUrl = (path: string) => {
+    const bytes = new TextEncoder().encode(files[path] ?? '');
+    let binary = '';
+    for (const byte of bytes) binary += String.fromCharCode(byte);
+    return `data:${path.endsWith('.svg') ? 'image/svg+xml' : path.endsWith('.css') ? 'text/css' : 'text/javascript'};base64,${btoa(binary)}`;
+  };
   visit(doc, el => {
     // Remove CSP/base directives from untrusted markup; our policy is inserted first.
     if (el.tagName === 'base' || (el.tagName === 'meta' && el.attrs.some(a => a.name === 'http-equiv'))) { el.tagName = 'template'; el.attrs = []; }

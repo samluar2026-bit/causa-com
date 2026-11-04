@@ -90,6 +90,14 @@ export function ChatWindow({
   });
 
   const busy = status === "submitted" || status === "streaming";
+  const latestProjects = new Map<string, string>();
+  for (const m of messages) for (const p of m.parts ?? []) {
+    if (p.type === 'tool-plan_website' || p.type === 'tool-check_website') {
+      const out = p.output as { id?: string; projectId?: string } | undefined;
+      const projectId = out?.id ?? out?.projectId;
+      if (projectId) latestProjects.set(projectId, m.id);
+    }
+  }
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   useEffect(() => {
@@ -117,13 +125,17 @@ export function ChatWindow({
               title="Causa"
               description="¿Qué hacemos hoy, causa?"
             >
+              <CausaIcon className="size-16" />
+              <h1 className="font-display text-2xl font-semibold">Causa</h1>
+              <p className="text-sm text-muted-foreground">¿Qué hacemos hoy, causa?</p>
               <div className="mt-6 grid w-full max-w-lg grid-cols-1 gap-2 sm:grid-cols-2">
                 {SUGGESTIONS.map((s) => (
                   <Button
                     key={s}
+                    variant="outline"
                     type="button"
                     onClick={() => sendMessage({ text: s })}
-                    className="rounded-lg border bg-card px-4 py-3 text-left text-sm shadow-sm transition-colors hover:bg-accent"
+                    className="h-auto min-h-16 w-full justify-start whitespace-normal rounded-lg border bg-card px-4 py-3 text-left text-sm text-foreground shadow-sm transition-colors hover:bg-accent"
                   >
                     {s}
                   </Button>
@@ -177,12 +189,13 @@ export function ChatWindow({
                   }
                   if (part.type === "tool-plan_website") {
                     const out = part.output as { id?: string; error?: string } | undefined;
+                    if (out?.id && latestProjects.get(out.id) !== message.id) return null;
                     return out?.id ? <WebProjectCard key={i} id={out.id} busy={busy} onContinue={text => { void sendMessage({ text }); }} /> : <ToolStatus key={i} part={part} label="Preparando el plan de tu web" />;
                   }
                   if (part.type === "tool-write_website_file" || part.type === "tool-check_website") {
                     const input = part.input as { path?: string; projectId?: string } | undefined;
                     const output = part.output as { projectId?: string } | undefined;
-                    return <div key={i}><ToolStatus part={part} label={part.type === "tool-check_website" ? "Revisando la web" : `Creando ${input?.path ?? 'archivo'}`} />{part.type === "tool-check_website" && output?.projectId && <WebProjectCard id={output.projectId} busy={busy} onContinue={text => { void sendMessage({ text }); }} />}</div>;
+                    return <div key={i}><ToolStatus part={part} label={part.type === "tool-check_website" ? "Revisando la web" : `Creando ${input?.path ?? 'archivo'}`} />{part.type === "tool-check_website" && output?.projectId && latestProjects.get(output.projectId) === message.id && <WebProjectCard id={output.projectId} busy={busy} onContinue={text => { void sendMessage({ text }); }} />}</div>;
                   }
                   if (part.type === "tool-read_webpage") return <ToolStatus key={i} part={part} label="Leyendo la página" />;
                   if (part.type === "tool-read_website") return <ToolStatus key={i} part={part} label="Leyendo los archivos de tu web" />;
@@ -286,6 +299,7 @@ function AttachButton() {
   const attachments = usePromptInputAttachments();
   return (
     <Button
+      variant="ghost"
       type="button"
       onClick={() => attachments.openFileDialog()}
       className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
@@ -400,7 +414,7 @@ function ToolStatus({ part, label }: { part: { state: string; output?: unknown; 
   if (part.state === "output-error" || outErr)
     return <p className="text-sm text-destructive">⚠️ No se pudo completar: {outErr ?? part.errorText}</p>;
   if (part.state === "output-available")
-    return <p className="text-xs text-muted-foreground">✅ ¡Listo!</p>;
+    return <p className="text-xs text-muted-foreground">{label.replace(/^.*?Estoy /, "").replace(/^Creando /, "Guardado: ").replace(/^Revisando la web$/, "Web revisada")} · Listo</p>;
   return <Shimmer>{`${label}…`}</Shimmer>;
 }
 

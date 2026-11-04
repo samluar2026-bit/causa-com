@@ -29,6 +29,13 @@
       "when": 1793750215280,
       "tag": "0003_private_web_secret_cards",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1793750742254,
+      "tag": "0004_atomic_web_file_writes",
+      "breakpoints": true
     }
   ]
 }

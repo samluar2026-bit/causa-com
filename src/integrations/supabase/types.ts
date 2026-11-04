@@ -281,6 +281,16 @@ export type Database = {
           visits: number
         }[]
       }
+      write_owned_web_file: {
+        Args: {
+          p_content: string
+          p_id: string
+          p_path: string
+          p_revision: number
+          p_visitor: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
       [_ in never]: never

@@ -25,9 +25,20 @@ export async function writeWebFile(input: unknown, threadId: string) {
   requireApproval(project.approved);
   const files = { ...(project.files as ProjectFiles), [value.path]: value.content };
   assertProjectSize(files);
-  const { data, error } = await supabase.from('web_projects').update({ files, revision: project.revision + 1, updated_at: new Date().toISOString() }).eq('id', project.id).eq('visitor_id', userId).eq('revision', project.revision).select('id').single();
+  await assertNoStoredSecrets(project.id, files, supabase);
+  const { data, error } = await supabase.rpc('write_owned_web_file', { p_id: project.id, p_visitor: userId, p_path: value.path, p_content: value.content, p_revision: project.revision });
   if (error || !data) throw new Error('El archivo cambió; vuelve a intentarlo.');
   return { projectId: project.id, path: value.path, saved: true };
+}
+
+export async function assertNoStoredSecrets(id: string, files: ProjectFiles, supabase: Awaited<ReturnType<typeof ownedProject>>['supabase']) {
+  const { data, error } = await supabase.from('web_project_secrets').select('encrypted_value').eq('project_id', id);
+  if (error) throw new Error('No se pudo comprobar la privacidad de los archivos.');
+  if (!data?.length) return;
+  const key = process.env['WEB_SECRET_ENCRYPTION_KEY'];
+  if (!key) throw new Error('No se pudo comprobar la privacidad de los archivos.');
+  const { containsStoredSecret } = await import('./web-secrets.server');
+  if (await containsStoredSecret(Object.values(files), data.map(s => s.encrypted_value), key)) throw new Error('Los archivos no pueden contener claves privadas guardadas.');
 }
 export async function inspectWeb(id: string, threadId: string) {
   const { project, supabase, userId } = await ownedProject(id);

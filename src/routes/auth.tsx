@@ -1,2 +1,2 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
-export const Route = createFileRoute("/auth")({ beforeLoad: () => { throw redirect({ to: "/chat" }); } });
+export const Route = createFileRoute("/auth")({ head: () => ({ meta: [{ title: "Acceso directo — Causa" }, { name: "description", content: "Causa funciona sin iniciar sesión." }, { property: "og:title", content: "Acceso directo — Causa" }, { property: "og:description", content: "Abre tu chat privado de Causa." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }), beforeLoad: () => { throw redirect({ to: "/chat" }); } });

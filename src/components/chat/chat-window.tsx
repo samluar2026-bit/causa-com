@@ -125,13 +125,17 @@ export function ChatWindow({
               title="Causa"
               description="¿Qué hacemos hoy, causa?"
             >
+              <CausaIcon className="size-16" />
+              <h1 className="font-display text-2xl font-semibold">Causa</h1>
+              <p className="text-sm text-muted-foreground">¿Qué hacemos hoy, causa?</p>
               <div className="mt-6 grid w-full max-w-lg grid-cols-1 gap-2 sm:grid-cols-2">
                 {SUGGESTIONS.map((s) => (
                   <Button
                     key={s}
+                    variant="outline"
                     type="button"
                     onClick={() => sendMessage({ text: s })}
-                    className="rounded-lg border bg-card px-4 py-3 text-left text-sm shadow-sm transition-colors hover:bg-accent"
+                    className="h-auto min-h-16 w-full justify-start whitespace-normal rounded-lg border bg-card px-4 py-3 text-left text-sm text-foreground shadow-sm transition-colors hover:bg-accent"
                   >
                     {s}
                   </Button>
@@ -295,6 +299,7 @@ function AttachButton() {
   const attachments = usePromptInputAttachments();
   return (
     <Button
+      variant="ghost"
       type="button"
       onClick={() => attachments.openFileDialog()}
       className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"

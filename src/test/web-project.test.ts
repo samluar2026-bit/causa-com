@@ -1,6 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import { projectPlanSchema, requireApproval, assertProjectSize, checkProject, bundleProject } from '@/lib/web-project';
+import { containsStoredSecret, encryptSecret } from '@/lib/web-secrets.server';
 describe('Website approval and privacy', () => {
+ it('detects stored private values in website files without exposing them', async () => {
+  const encrypted = await encryptSecret('private-fixture-value', 'test-encryption-fixture');
+  expect(encrypted).not.toContain('private-fixture-value');
+  expect(await containsStoredSecret(['const key="private-fixture-value"'], [encrypted], 'test-encryption-fixture')).toBe(true);
+  expect(await containsStoredSecret(['const key=""'], [encrypted], 'test-encryption-fixture')).toBe(false);
+ });
  it('accepts 10 questions and rejects 11', () => {
   const q = { question: 'Color', options: ['Verde', 'Rojo'] };
   expect(projectPlanSchema.safeParse({ title: 'Web', brief: 'Una web', questions: Array(10).fill(q) }).success).toBe(true);

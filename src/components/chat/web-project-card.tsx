@@ -50,7 +50,7 @@ export function WebProjectCard({ id, onContinue, busy }: { id: string; onContinu
   if (!project) return <p className="text-sm text-muted-foreground">{error ? 'No se pudo abrir el proyecto.' : 'Preparando el proyecto…'}</p>;
   const questions = project.questions as unknown as ProjectQuestion[];
   const files = project.files && typeof project.files === 'object' && !Array.isArray(project.files) ? project.files : {};
-  const ready = Object.keys(files).length > 0;
+  const ready = typeof files['index.html'] === 'string';
   function envTemplate() {
     const content = '# Configura estos valores solo en un servidor privado.\n' + (project?.secrets ?? []).map(s => `${s.name}=\n`).join('');
     const url = URL.createObjectURL(new Blob([content], { type: 'text/plain' }));

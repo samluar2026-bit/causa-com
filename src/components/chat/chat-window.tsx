@@ -90,6 +90,14 @@ export function ChatWindow({
   });
 
   const busy = status === "submitted" || status === "streaming";
+  const latestProjects = new Map<string, string>();
+  for (const m of messages) for (const p of m.parts ?? []) {
+    if (p.type === 'tool-plan_website' || p.type === 'tool-check_website') {
+      const out = p.output as { id?: string; projectId?: string } | undefined;
+      const projectId = out?.id ?? out?.projectId;
+      if (projectId) latestProjects.set(projectId, m.id);
+    }
+  }
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   useEffect(() => {
@@ -177,12 +185,13 @@ export function ChatWindow({
                   }
                   if (part.type === "tool-plan_website") {
                     const out = part.output as { id?: string; error?: string } | undefined;
+                    if (out?.id && latestProjects.get(out.id) !== message.id) return null;
                     return out?.id ? <WebProjectCard key={i} id={out.id} busy={busy} onContinue={text => { void sendMessage({ text }); }} /> : <ToolStatus key={i} part={part} label="Preparando el plan de tu web" />;
                   }
                   if (part.type === "tool-write_website_file" || part.type === "tool-check_website") {
                     const input = part.input as { path?: string; projectId?: string } | undefined;
                     const output = part.output as { projectId?: string } | undefined;
-                    return <div key={i}><ToolStatus part={part} label={part.type === "tool-check_website" ? "Revisando la web" : `Creando ${input?.path ?? 'archivo'}`} />{part.type === "tool-check_website" && output?.projectId && <WebProjectCard id={output.projectId} busy={busy} onContinue={text => { void sendMessage({ text }); }} />}</div>;
+                    return <div key={i}><ToolStatus part={part} label={part.type === "tool-check_website" ? "Revisando la web" : `Creando ${input?.path ?? 'archivo'}`} />{part.type === "tool-check_website" && output?.projectId && latestProjects.get(output.projectId) === message.id && <WebProjectCard id={output.projectId} busy={busy} onContinue={text => { void sendMessage({ text }); }} />}</div>;
                   }
                   if (part.type === "tool-read_webpage") return <ToolStatus key={i} part={part} label="Leyendo la página" />;
                   if (part.type === "tool-read_website") return <ToolStatus key={i} part={part} label="Leyendo los archivos de tu web" />;
@@ -400,7 +409,7 @@ function ToolStatus({ part, label }: { part: { state: string; output?: unknown; 
   if (part.state === "output-error" || outErr)
     return <p className="text-sm text-destructive">⚠️ No se pudo completar: {outErr ?? part.errorText}</p>;
   if (part.state === "output-available")
-    return <p className="text-xs text-muted-foreground">✅ ¡Listo!</p>;
+    return <p className="text-xs text-muted-foreground">{label.replace(/^.*?Estoy /, "").replace(/^Creando /, "Guardado: ").replace(/^Revisando la web$/, "Web revisada")} · Listo</p>;
   return <Shimmer>{`${label}…`}</Shimmer>;
 }
 

@@ -14,3 +14,6 @@
 - Public chat routes fetch private visitor history after hydration; no visitor-dependent reads or writes run during prerender.
 - Groq uses Chat Completions and returns its stream directly, avoiding the Lovable gateway run-ID wait on external requests.
 - Load the Mermaid plugin only for diagram responses after hydration, catching import failures so an optional diagram dependency cannot blank the chat; keep source-code fallback available.
+- Account-free RPC uses visitor cookies, not the Supabase auth attacher, to avoid waiting on a nonexistent sign-in session.
+- Web projects require persisted approval before file writes; publish a separate static snapshot and execute it only in an opaque sandbox with network restrictions.
+- Per-project secrets are AES-GCM encrypted server-side and returned only as names; environment downloads contain empty assignments, never stored values.

@@ -23,7 +23,7 @@ export const forgetMemory = createServerFn({ method: "POST" })
     const row = {
       visitor_id: userId,
       forgotten_before: data.all ? new Date().toISOString() : control?.forgotten_before ?? null,
-      excluded_ids: data.all ? [] : [...(control?.excluded_ids ?? []), ...(data.id ? [data.id] : [])].slice(-2000),
+      excluded_ids: data.all ? [] : [...new Set([...(control?.excluded_ids ?? []), ...(data.id ? [data.id] : [])])],
     };
     const { error } = await supabase.from("visitor_memory_controls").upsert(row);
     if (error) throw new Error("No se pudo borrar el recuerdo.");

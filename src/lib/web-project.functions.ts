@@ -18,7 +18,7 @@ export const approveWebProject = createServerFn({ method: 'POST' }).inputValidat
   return { ok: true };
 });
 export const publishWebProject = createServerFn({ method: 'POST' }).inputValidator(z.object({ id: z.string().uuid(), slug: z.string().min(3).max(60).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/), title: z.string().min(1).max(120), remove: z.boolean().optional() })).handler(async ({ data }) => {
-  const { ownedProject } = await import('./web-project.server');
+  const { ownedProject, assertNoStoredSecrets } = await import('./web-project.server');
   const { project, supabase } = await ownedProject(data.id);
   if (data.remove) {
     const { error } = await supabase.from('published_web_projects').delete().eq('id', project.id);
@@ -27,6 +27,7 @@ export const publishWebProject = createServerFn({ method: 'POST' }).inputValidat
   }
   const files = project.files as ProjectFiles;
   assertProjectSize(files);
+  await assertNoStoredSecrets(project.id, files, supabase);
   if (!project.approved || checkProject(files).errors.length) throw new Error('Primero completa y corrige la web.');
   const { error } = await supabase.from('published_web_projects').upsert({ id: project.id, slug: data.slug, title: data.title, files });
   if (error) throw new Error('No se pudo publicar; prueba otro nombre de enlace.');

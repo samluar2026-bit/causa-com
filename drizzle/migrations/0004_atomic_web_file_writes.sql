@@ -1,0 +1,3 @@
+CREATE FUNCTION public.write_owned_web_file(p_id uuid, p_visitor uuid, p_path text, p_content text, p_revision integer) RETURNS boolean LANGUAGE plpgsql SET search_path = public AS $$ BEGIN UPDATE public.web_projects SET files = files || jsonb_build_object(p_path, p_content), revision = revision + 1, updated_at = now() WHERE id = p_id AND visitor_id = p_visitor AND approved = true; RETURN FOUND; END $$;
+REVOKE ALL ON FUNCTION public.write_owned_web_file(uuid, uuid, text, text, integer) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.write_owned_web_file(uuid, uuid, text, text, integer) TO service_role;

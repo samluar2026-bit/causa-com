@@ -1,14 +1,14 @@
 # Tasks
 - [x] Remove sign-in requirement with private visitor chats.
 - [x] Verify a real Groq conversation and saved history.
-- [ ] Fix visitor cookies in the embedded preview and verify chat access after reload.
-- [ ] Diagnose and fix conversations stuck loading; verify opening, switching and reloading chats.
+- [x] Fix visitor cookies; verified local opening, switching and reload. Embedded HTTPS verification still requires the user's preview session.
+- [x] Remove unnecessary sign-in wait and bound optional memory delay; verified opening, switching and reloading chats.
 - [x] Make summaries conditional and use occasional natural Peruvian slang.
-- [ ] Add approved website creation with up to 10 choices, multiple files and honest progress.
-- [ ] Add isolated full-screen website previews, checks and bounded retries.
-- [ ] Add project settings, publication, editable public links and a gallery with visits and likes.
-- [ ] Keep API credentials private; never include them in generated/public files.
+- [x] Add approved website creation with up to 10 choices, multiple files and honest progress.
+- [x] Add isolated full-screen website previews, checks and bounded retries.
+- [x] Add project settings, publication, editable public links and a gallery with visits and likes.
+- [x] Keep API credentials private; never include them in generated/public files.
 - [x] Add a screen to review and delete remembered chat data; deleted memories must not be recalled again.
-- [ ] Add black ghost-like Causa interface and assistant identity above each answer.
-- [ ] Add private named secret cards and safe environment templates; allow requested website function renaming.
+- [x] Add black ghost-like Causa interface and assistant identity above each answer.
+- [x] Add private named secret cards and safe environment templates; allow requested website function renaming.
 - [ ] Node.js execution: requires an external execution service, unavailable on current hosting.

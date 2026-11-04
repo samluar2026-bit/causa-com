@@ -51,7 +51,10 @@ export const reactToWeb = createServerFn({ method: 'POST' }).inputValidator(z.ob
   const { data: published } = await supabase.from('published_web_projects').select('id').eq('id', data.id).maybeSingle();
   if (!published) throw new Error('Publicación no disponible.');
   const { data: existing } = await supabase.from('web_project_reactions').select('liked').eq('project_id', data.id).eq('visitor_id', userId).maybeSingle();
-  const { error } = await supabase.from('web_project_reactions').upsert({ project_id: data.id, visitor_id: userId, liked: data.liked ?? existing?.liked ?? false });
+  const row = { project_id: data.id, visitor_id: userId, liked: data.liked ?? existing?.liked ?? false };
+  const { error } = data.liked === undefined
+    ? await supabase.from('web_project_reactions').upsert(row, { onConflict: 'project_id,visitor_id', ignoreDuplicates: true })
+    : await supabase.from('web_project_reactions').upsert(row);
   if (error) throw new Error('No se pudo guardar.');
   return { liked: data.liked ?? existing?.liked ?? false };
 });

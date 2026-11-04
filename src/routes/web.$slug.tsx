@@ -16,8 +16,8 @@ function PublicWeb() {
   const { data } = useSuspenseQuery(projectQuery(slug));
   const react = useServerFn(reactToWeb);
   const [liked, setLiked] = useState(false);
-  const [busy, setBusy] = useState(false);
-  useEffect(() => { void react({ data: { id: data.id } }).then(r => setLiked(r.liked)).catch(() => {}); }, [data.id]);
+  const [busy, setBusy] = useState(true);
+  useEffect(() => { setBusy(true); void react({ data: { id: data.id } }).then(r => setLiked(r.liked)).catch(() => {}).finally(() => setBusy(false)); }, [data.id]);
   async function toggle() { setBusy(true); try { const r = await react({ data: { id: data.id, liked: !liked } }); setLiked(r.liked); } catch { toast.error('No se pudo guardar el me gusta.'); } finally { setBusy(false); } }
   return <main className="flex h-dvh flex-col"><header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b px-3"><Button variant="ghost" size="icon" asChild><Link to="/proyectos" aria-label="Volver a proyectos"><ArrowLeft className="size-4" /></Link></Button><h1 className="truncate text-sm font-semibold">{data.title}</h1><Button variant={liked ? 'default' : 'ghost'} size="icon" aria-label={liked ? 'Quitar me gusta' : 'Me gusta'} aria-pressed={liked} disabled={busy} onClick={toggle}><Heart className="size-4" /></Button></header><iframe title={data.title} sandbox="allow-scripts allow-pointer-lock" srcDoc={data.html} className="min-h-0 w-full flex-1 border-0" /></main>;
 }

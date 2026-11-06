@@ -1,4 +1,7 @@
 # Tasks
+- [x] Fix obscured starting suggestions; verified at 609×559 and desktop, including sending and reloading.
+- [x] Adjust natural Peruvian voice, occasional emojis and no uncensored profanity.
+- [x] Bound oversized chat context and expose actionable retry errors; verified an AI creation plan responds. Original failure was not reproducible in a fresh chat.
 - [x] Remove sign-in requirement with private visitor chats.
 - [x] Verify a real Groq conversation and saved history.
 - [x] Fix visitor cookies; verified local opening, switching and reload. Embedded HTTPS verification still requires the user's preview session.

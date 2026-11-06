@@ -18,6 +18,7 @@ import { generateFileToStorage } from "@/lib/file-generation.server";
 import { readPage, webSearch } from "@/lib/web-search.server";
 import { planWeb, writeWebFile, inspectWeb, ownedProject } from '@/lib/web-project.server';
 import { projectPlanSchema, projectFileSchema } from '@/lib/web-project';
+import { selectChatContext, chatErrorMessage } from '@/lib/chat-context';
 
 export const Route = createFileRoute("/api/chat")({
   server: { handlers: { POST: ({ request }) => handleChat(request) } },
@@ -86,7 +87,10 @@ async function handleChat(request: Request) {
         : p,
     ),
   })) as UIMessage[];
-  const modelMessages = await convertToModelMessages(prepared);
+  let context: ReturnType<typeof selectChatContext>;
+  try { context = selectChatContext(prepared); }
+  catch (error) { return new Response(chatErrorMessage(error), { status: 413 }); }
+  const modelMessages = await convertToModelMessages(context.messages, { ignoreIncompleteToolCalls: true });
 
   // Memory: recall recent exchanges from this visitor's other chats.
   let memory = "";
@@ -105,7 +109,7 @@ async function handleChat(request: Request) {
       .join("\n");
   } catch { /* memory is optional */ }
   // gpt-oss on Groq is text-only; route conversations with photos to a vision model.
-  const hasImage = messages.some((m) => m.parts?.some((p) => p.type === "file" && p.mediaType?.startsWith("image/")));
+  const hasImage = context.messages.some((m) => m.parts?.some((p) => p.type === "file" && p.mediaType?.startsWith("image/")));
 
   // Tool failures go back to the model so Causa always writes a final answer.
   const safe = async <T,>(fn: () => Promise<T>) => {
@@ -115,6 +119,7 @@ async function handleChat(request: Request) {
     }
   };
   const system = SYSTEM_PROMPT + "\n\nDespués de usar cualquier herramienta, SIEMPRE escribe una respuesta final al usuario explicando el resultado. Si la herramienta devolvió un error, explícalo con palabras simples." +
+    (context.shortened ? "\nSe omitieron turnos antiguos para mantener el pedido manejable; no afirmes recordar detalles ausentes. Lee el proyecto con read_website antes de continuar una web." : "") +
     (memory ? `\n\nMemoria (conversaciones anteriores de este usuario; úsala para recordar sus datos y preferencias):\n${memory}` : "");
 
   const mediaTools = {
@@ -216,7 +221,11 @@ async function handleChat(request: Request) {
   const response = result.toUIMessageStreamResponse({
       originalMessages: messages,
       sendReasoning: true,
-      onError: () => "Causa no pudo responder. Inténtalo de nuevo en un momento.",
+      onError: error => {
+        const status = typeof error === 'object' && error !== null && 'statusCode' in error ? error.statusCode : undefined;
+        console.error('Chat provider failure', { status, category: chatErrorMessage(error) });
+        return chatErrorMessage(error);
+      },
       onFinish: async ({ responseMessage }) => {
         try {
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

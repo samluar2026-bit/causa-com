@@ -3,7 +3,7 @@ import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { FileText, FileCode2, Download, X } from "lucide-react";
+import { FileText, FileCode2, Download, X, Globe, Search, BookOpen, Code2, RotateCcw } from "lucide-react";
 
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -32,10 +32,10 @@ import { Button } from "@/components/ui/button";
 import { Paperclip } from "lucide-react";
 
 const SUGGESTIONS = [
-  "¡Hola causa! ¿Qué puedes hacer? 👋",
-  "Búscame las noticias de videojuegos de hoy 🎮",
-  "Genera una imagen de un capybara tomando café ☕",
-  "Créame un documento Word sobre la historia del Perú 📄",
+  { icon: Globe, label: "Crear una web", prompt: "Quiero crear una web. Preséntame el plan con las opciones necesarias para aprobarlo." },
+  { icon: Search, label: "Buscar en internet", prompt: "Busca las noticias más importantes de Perú de hoy y muéstrame sus fuentes." },
+  { icon: BookOpen, label: "Aprender algo", prompt: "Explícame de forma sencilla cómo funciona la inteligencia artificial, con un ejemplo." },
+  { icon: Code2, label: "Crear un juego", prompt: "Crea un juego sencillo para celular. Preséntame primero el plan para aprobarlo." },
 ];
 
 function AttachmentPreview() {
@@ -79,7 +79,7 @@ export function ChatWindow({
   const queryClient = useQueryClient();
   const transport = useMemo(() => new DefaultChatTransport({ api: "/api/chat", body: { threadId } }), [threadId]);
 
-  const { messages, sendMessage, status, stop } = useChat({
+  const { messages, sendMessage, status, stop, error, regenerate } = useChat({
     id: threadId,
     messages: initialMessages,
     transport,
@@ -117,27 +117,28 @@ export function ChatWindow({
 
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col">
-      <Conversation className="flex-1">
+      <Conversation className="min-h-0 flex-1" initial={messages.length === 0 ? false : "smooth"}>
         <ConversationContent className="mx-auto w-full max-w-3xl gap-6 px-4 py-6">
           {messages.length === 0 && (
             <ConversationEmptyState
+              className="h-auto min-h-0 px-0 py-2"
               icon={<CausaIcon className="size-20" />}
               title="Causa"
               description="¿Qué hacemos hoy, causa?"
             >
-              <CausaIcon className="size-16" />
+              <CausaIcon className="size-10 sm:size-12" />
               <h1 className="font-display text-2xl font-semibold">Causa</h1>
-              <p className="text-sm text-muted-foreground">¿Qué hacemos hoy, causa?</p>
-              <div className="mt-6 grid w-full max-w-lg grid-cols-1 gap-2 sm:grid-cols-2">
+              <p className="text-sm text-muted-foreground">¡Hola, causa! 👋 ¿Qué hacemos hoy?</p>
+              <div className="mt-2 grid w-full max-w-lg grid-cols-2 gap-2">
                 {SUGGESTIONS.map((s) => (
                   <Button
-                    key={s}
+                    key={s.label}
                     variant="outline"
                     type="button"
-                    onClick={() => sendMessage({ text: s })}
-                    className="h-auto min-h-16 w-full justify-start whitespace-normal rounded-lg border bg-card px-4 py-3 text-left text-sm text-foreground shadow-sm transition-colors hover:bg-accent"
+                    onClick={() => { void sendMessage({ text: s.prompt }); }}
+                    className="h-auto min-h-14 w-full justify-start whitespace-normal rounded-lg border bg-card px-3 py-2 text-left text-sm text-foreground shadow-sm transition-colors hover:bg-accent"
                   >
-                    {s}
+                    <s.icon className="size-4 shrink-0 text-primary" /><span>{s.label}</span>
                   </Button>
                 ))}
               </div>
@@ -259,11 +260,15 @@ export function ChatWindow({
               </MessageContent>
             </Message>
           )}
+          {error && <div role="alert" className="space-y-3 border-l-2 border-destructive pl-4 text-sm">
+            <p>{error.message || "No pude terminar la respuesta. Inténtalo otra vez, causa. 🙏"}</p>
+            <Button variant="outline" onClick={() => { void regenerate(); }} disabled={busy}><RotateCcw className="size-4" />Reintentar</Button>
+          </div>}
         </ConversationContent>
         <ConversationScrollButton />
       </Conversation>
 
-      <div className="mx-auto w-full max-w-3xl px-4 pb-4">
+      <div className="mx-auto w-full max-w-3xl shrink-0 bg-background px-4 pb-4">
         <PromptInput
           onSubmit={handleSubmit}
           accept="image/*,application/pdf,text/html,.html,.htm,.js,.css,.txt,.json"

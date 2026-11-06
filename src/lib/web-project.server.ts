@@ -7,14 +7,14 @@ export async function ownedProject(id: string) {
   if (error || !data) throw new Error('Proyecto no disponible en este navegador.');
   return { ...auth, project: data };
 }
-export async function planWeb(threadId: string, input: unknown) {
+export async function planWeb(threadId: string, input: unknown, creationAuthorized = false) {
   const plan = projectPlanSchema.parse(input);
   const auth = await guestSession();
   const { data: thread } = await auth.supabase.from('threads').select('id').eq('id', threadId).eq('user_id', auth.userId).single();
   if (!thread) throw new Error('Chat no disponible.');
   const { count } = await auth.supabase.from('web_projects').select('id', { count: 'exact', head: true }).eq('visitor_id', auth.userId).gte('created_at', new Date(Date.now()-86400000).toISOString());
   if ((count ?? 0) >= 20) throw new Error('Has creado muchos proyectos hoy; inténtalo mañana.');
-  const { data, error } = await auth.supabase.from('web_projects').insert({ visitor_id: auth.userId, thread_id: threadId, ...plan }).select('id,title,questions,brief').single();
+  const { data, error } = await auth.supabase.from('web_projects').insert({ visitor_id: auth.userId, thread_id: threadId, ...plan, questions: creationAuthorized ? [] : plan.questions, approved: creationAuthorized }).select('id,title,questions,brief,approved').single();
   if (error || !data) throw new Error('No se pudo guardar el plan.');
   return data;
 }

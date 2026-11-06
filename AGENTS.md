@@ -13,6 +13,7 @@
 - Visitor cookies use Secure, SameSite=None and Partitioned on HTTPS, and Lax on local HTTP, so embedded previews retain private sessions without requiring sign-in.
 - Public chat routes fetch private visitor history after hydration; no visitor-dependent reads or writes run during prerender.
 - Groq uses Chat Completions and returns its stream directly, avoiding the Lovable gateway run-ID wait on external requests.
+- Bound model context by complete user turns, preserve the latest request without truncation, and classify provider failures without exposing raw error bodies; stored chat history stays intact.
 - Load the Mermaid plugin only for diagram responses after hydration, catching import failures so an optional diagram dependency cannot blank the chat; keep source-code fallback available.
 - Account-free RPC uses visitor cookies, not the Supabase auth attacher, to avoid waiting on a nonexistent sign-in session.
 - Web projects require persisted approval before file writes; publish a separate static snapshot and execute it only in an opaque sandbox with network restrictions.

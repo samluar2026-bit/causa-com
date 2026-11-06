@@ -1,4 +1,6 @@
 # Tasks
+- [ ] Create websites directly from an explicit request without design questions; keep publication private until requested.
+- [ ] Add soft progressive writing effects to live Causa answers.
 - [x] Fix obscured starting suggestions; verified at 609×559 and desktop, including sending and reloading.
 - [x] Adjust natural Peruvian voice, occasional emojis and no uncensored profanity.
 - [x] Bound oversized chat context and expose actionable retry errors; verified an AI creation plan responds. Original failure was not reproducible in a fresh chat.

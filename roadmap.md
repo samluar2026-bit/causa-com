@@ -1,4 +1,7 @@
 # Tasks
+- [ ] Fix obscured starting suggestions and offer useful initial requests.
+- [ ] Adjust natural Peruvian voice, occasional emojis and no uncensored profanity.
+- [ ] Diagnose and fix chat failure when asked to create an AI; verify real response.
 - [x] Remove sign-in requirement with private visitor chats.
 - [x] Verify a real Groq conversation and saved history.
 - [x] Fix visitor cookies; verified local opening, switching and reload. Embedded HTTPS verification still requires the user's preview session.

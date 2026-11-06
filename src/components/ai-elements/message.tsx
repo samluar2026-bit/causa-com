@@ -334,6 +334,14 @@ function loadMermaidPlugin() {
 export const MessageResponse = memo(
   ({ className, ...props }: MessageResponseProps) => {
     const [mermaidPlugin, setMermaidPlugin] = useState<MermaidPlugin | null>(null);
+    const [reducedMotion, setReducedMotion] = useState(true);
+    useEffect(() => {
+      const query = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const update = () => setReducedMotion(query.matches);
+      update();
+      query.addEventListener('change', update);
+      return () => query.removeEventListener('change', update);
+    }, []);
     const hasDiagram = typeof props.children === "string" && /```mermaid\b/.test(props.children);
     useEffect(() => {
       if (!hasDiagram) return;
@@ -349,6 +357,7 @@ export const MessageResponse = memo(
         className
       )}
       plugins={mermaidPlugin ? { ...streamdownPlugins, mermaid: mermaidPlugin } : streamdownPlugins}
+      animated={!reducedMotion && props.isAnimating ? { animation: 'fadeIn', duration: 180 } : false}
       {...props}
     />;
   },

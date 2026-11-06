@@ -16,5 +16,5 @@
 - Bound model context by complete user turns, preserve the latest request without truncation, and classify provider failures without exposing raw error bodies; stored chat history stays intact.
 - Load the Mermaid plugin only for diagram responses after hydration, catching import failures so an optional diagram dependency cannot blank the chat; keep source-code fallback available.
 - Account-free RPC uses visitor cookies, not the Supabase auth attacher, to avoid waiting on a nonexistent sign-in session.
-- Web projects require persisted approval before file writes; publish a separate static snapshot and execute it only in an opaque sandbox with network restrictions.
+- Web projects require persisted consent before file writes; an explicit visitor creation request authorizes a private project, while plan-only requests wait for approval. Publication remains a separate action with an isolated static snapshot and network-restricted opaque sandbox.
 - Per-project secrets are AES-GCM encrypted server-side and returned only as names; environment downloads contain empty assignments, never stored values, and file writes/publication reject stored secret values to prevent disclosure.

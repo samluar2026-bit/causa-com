@@ -32,10 +32,10 @@ import { Button } from "@/components/ui/button";
 import { Paperclip } from "lucide-react";
 
 const SUGGESTIONS = [
-  { icon: Globe, label: "Crear una web", prompt: "Quiero crear una web. Preséntame el plan con las opciones necesarias para aprobarlo." },
+  { icon: Globe, label: "Crear una web", prompt: "Crea una web profesional para una cafetería. Elige el diseño y los detalles y entrégame la vista previa." },
   { icon: Search, label: "Buscar en internet", prompt: "Busca las noticias más importantes de Perú de hoy y muéstrame sus fuentes." },
   { icon: BookOpen, label: "Aprender algo", prompt: "Explícame de forma sencilla cómo funciona la inteligencia artificial, con un ejemplo." },
-  { icon: Code2, label: "Crear un juego", prompt: "Crea un juego sencillo para celular. Preséntame primero el plan para aprobarlo." },
+  { icon: Code2, label: "Crear un juego", prompt: "Crea un juego sencillo para celular. Elige una idea y entrégame la vista previa." },
 ];
 
 function AttachmentPreview() {
@@ -162,7 +162,7 @@ export function ChatWindow({
                     );
                   }
                   if (part.type === "text") {
-                    return <MessageResponse key={i}>{part.text}</MessageResponse>;
+                    return <MessageResponse key={i} isAnimating={message.role === 'assistant' && busy && message.id === messages.at(-1)?.id}>{part.text}</MessageResponse>;
                   }
                   if (part.type === "file" && part.mediaType?.startsWith("image/")) {
                     return (

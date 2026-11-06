@@ -19,6 +19,7 @@ import { readPage, webSearch } from "@/lib/web-search.server";
 import { planWeb, writeWebFile, inspectWeb, ownedProject } from '@/lib/web-project.server';
 import { projectPlanSchema, projectFileSchema } from '@/lib/web-project';
 import { selectChatContext, chatErrorMessage } from '@/lib/chat-context';
+import { authorizesWebsiteCreation } from '@/lib/website-intent';
 
 export const Route = createFileRoute("/api/chat")({
   server: { handlers: { POST: ({ request }) => handleChat(request) } },
@@ -124,9 +125,13 @@ async function handleChat(request: Request) {
 
   const mediaTools = {
     plan_website: tool({
-      description: 'Planifica una web con hasta 10 preguntas relevantes y espera aprobación antes de crear archivos.',
+      description: 'Inicia un proyecto web. Cuando el usuario pidió crear una web directamente, usa questions: [] y continúa creando los archivos si approved es true. Para un pedido de solo plan espera aprobación.',
       inputSchema: projectPlanSchema,
-      execute: async input => safe(() => planWeb(threadId, input)),
+      execute: async input => safe(() => {
+        const latestUser = [...messages].reverse().find(m => m.role === 'user');
+        const text = latestUser?.parts.filter(p => p.type === 'text').map(p => p.text).join('\n') ?? '';
+        return planWeb(threadId, input, authorizesWebsiteCreation(text));
+      }),
     }),
     read_website: tool({
       description: 'Lee el proyecto privado actual, aprobación, respuestas y archivos antes de crear o modificar.',

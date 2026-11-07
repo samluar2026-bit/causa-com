@@ -1,4 +1,5 @@
 # Tasks
+- [ ] Make news verification seek and read serious sources instead of relying only on social networks; verify with a real conversation.
 - [ ] Create websites directly from an explicit request without design questions; keep publication private until requested.
 - [ ] Add soft progressive writing effects to live Causa answers.
 - [x] Fix obscured starting suggestions; verified at 609×559 and desktop, including sending and reloading.

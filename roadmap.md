@@ -17,3 +17,6 @@
 - [x] Add black ghost-like Causa interface and assistant identity above each answer.
 - [x] Add private named secret cards and safe environment templates; allow requested website function renaming.
 - [ ] Node.js execution: requires an external execution service, unavailable on current hosting.
+- [x] Honest/direct answers, serious-source news checks, link-following navigation, bug-free game states, 5s Canvas GIF loops.
+- [x] Potato tool icons with animation, "Razonando (1.4s)" timer, free system voice button, no hard text block (last 6 turns).
+- [ ] Causa.1.20 local WebGPU model (postponed by user).

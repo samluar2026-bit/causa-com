@@ -10,8 +10,9 @@ describe('chat context recovery', () => {
     expect(result.shortened).toBe(true);
     expect(result.messages.map(m => m.id)).toEqual(['first', 'recent', 'reply', 'last']);
   });
-  it('rejects an oversized current request instead of silently truncating its code', () => {
-    expect(() => selectChatContext([msg('current', 'user', 'x'.repeat(2000))], 1000)).toThrow('CHAT_INPUT_TOO_LARGE');
+  it('sends an oversized current request whole instead of blocking it', () => {
+    const r = selectChatContext([msg('old', 'user', 'a'), msg('current', 'user', 'x'.repeat(2000))], 1000);
+    expect(r.messages.map(m => m.id)).toEqual(['current']);
   });
   it('retains current content exactly and removes historical reasoning', () => {
     const message: UIMessage = { id: 'a', role: 'assistant', parts: [{ type: 'reasoning', text: 'x'.repeat(10000) }, { type: 'text', text: 'Saved' }] };

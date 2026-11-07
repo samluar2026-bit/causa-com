@@ -1,6 +1,7 @@
 import type { UIMessage } from 'ai';
 
 const CONTEXT_CHARACTERS = 60_000;
+const MAX_TURNS = 6;
 
 function messageSize(message: UIMessage) {
   return JSON.stringify({ ...message, parts: message.parts.filter(p => p.type !== 'reasoning').map(p => p.type === 'file' && p.mediaType?.startsWith('image/') ? { type: 'image', size: 4000 } : p) }).length;
@@ -20,15 +21,17 @@ export function selectChatContext(messages: UIMessage[], budget = CONTEXT_CHARAC
     if (!turn) continue;
     const size = turn.reduce((sum, message) => sum + messageSize(message), 0);
     if (used + size > budget) {
-      if (selected.length === 0) throw new Error('CHAT_INPUT_TOO_LARGE');
+      // Never block the latest request: send it whole and let older turns drop.
+      if (selected.length === 0) { used += size; selected.unshift(turn); }
       break;
     }
     used += size;
     selected.unshift(turn);
+    if (selected.length >= MAX_TURNS) break;
   }
   // Keep the original brief when it fits, even after old intermediate turns are omitted.
   const first = turns[0]?.[0];
-  if (first && selected[0]?.[0]?.id !== first.id && used + messageSize(first) <= budget) selected.unshift([first]);
+  if (first && selected[0]?.[0]?.id !== first.id && selected.length < MAX_TURNS && used + messageSize(first) <= budget) selected.unshift([first]);
   return { messages: selected.flat(), shortened: selected.flat().length < messages.length };
 }
 

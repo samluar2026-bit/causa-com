@@ -172,3 +172,7 @@
 }
 
 * { letter-spacing: 0; }
+
+@keyframes potato-wiggle { 0%,100% { transform: translate(0,0) rotate(0) } 50% { transform: translate(-1.5px,-1px) rotate(-8deg) } }
+.potato-active .potato-prop { transform-box: fill-box; transform-origin: left center; animation: potato-wiggle 0.9s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .potato-active .potato-prop { animation: none; } }

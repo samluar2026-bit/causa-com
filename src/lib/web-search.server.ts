@@ -25,8 +25,15 @@ export async function readPage(url: string) {
   try {
     const res = await fetch(url, { headers: { "User-Agent": UA } });
     const html = await res.text();
+    const links: { text: string; url: string }[] = [];
+    for (const m of html.matchAll(/<a[^>]+href="([^"#][^"]*)"[^>]*>([\s\S]*?)<\/a>/gi)) {
+      const label = decode(m[2] ?? "");
+      if (!label || label.length > 80) continue;
+      try { links.push({ text: label, url: new URL(m[1] ?? "", url).href }); } catch { /* skip */ }
+      if (links.length >= 40) break;
+    }
     const text = decode(html.replace(/<(script|style|noscript)[\s\S]*?<\/\1>/gi, " "));
-    return { url, text: text.slice(0, 6000) };
+    return { url, text: text.slice(0, 6000), links };
   } catch {
     return { error: "No se pudo leer la página" };
   }

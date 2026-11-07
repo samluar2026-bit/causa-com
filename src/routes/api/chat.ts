@@ -196,7 +196,7 @@ async function handleChat(request: Request) {
             execute: async ({ query }) => safe(() => webSearch(query)),
           }),
           read_webpage: tool({
-            description: "Lee el texto de una página web de los resultados para dar detalles.",
+            description: "Abre una página web: devuelve su texto y sus enlaces (links) para navegar. Para 'hacer clic', vuelve a llamarla con la url de un enlace devuelto.",
             inputSchema: z.object({ url: z.string() }),
             execute: async ({ url }) => safe(() => readPage(url)),
           }),

@@ -27,6 +27,8 @@ import { Shimmer } from "@/components/ai-elements/shimmer";
 import { Tool, ToolContent, ToolHeader, ToolInput, ToolOutput } from "@/components/ai-elements/tool";
 import { VideoJobCard } from "@/components/chat/video-job-card";
 import { CausaIcon, CausaIdentity } from "./causa-icon";
+import { PotatoIcon, type PotatoKind } from "./potato-icons";
+import { SpeakButton } from "./speak-button";
 import { WebProjectCard } from "./web-project-card";
 import { Button } from "@/components/ui/button";
 import { Paperclip } from "lucide-react";
@@ -148,7 +150,7 @@ export function ChatWindow({
           {messages.map((message) => (
             <Message key={message.id} from={message.role}>
               <MessageContent>
-                {message.role === "assistant" && <CausaIdentity />}
+                {message.role === "assistant" && <div className="flex items-center justify-between gap-2"><CausaIdentity />{!(busy && message.id === messages.at(-1)?.id) && <SpeakButton text={message.parts.map(p => p.type === "text" ? p.text : "").join("\n")} />}</div>}
                 {message.parts.map((part, i) => {
                   if (part.type === "reasoning") {
                     return (
@@ -198,7 +200,7 @@ export function ChatWindow({
                     const output = part.output as { projectId?: string } | undefined;
                     return <div key={i}><ToolStatus part={part} label={part.type === "tool-check_website" ? "Revisando la web" : `Creando ${input?.path ?? 'archivo'}`} />{part.type === "tool-check_website" && output?.projectId && latestProjects.get(output.projectId) === message.id && <WebProjectCard id={output.projectId} busy={busy} onContinue={text => { void sendMessage({ text }); }} />}</div>;
                   }
-                  if (part.type === "tool-read_webpage") return <ToolStatus key={i} part={part} label="Leyendo la página" />;
+                  if (part.type === "tool-read_webpage") return <ToolStatus key={i} part={part} label="Navegando la página" />;
                   if (part.type === "tool-read_website") return <ToolStatus key={i} part={part} label="Leyendo los archivos de tu web" />;
                   if (part.type === "tool-web_search") {
                     return (
@@ -414,13 +416,23 @@ function GeneratedFileCard({
   );
 }
 
+function potatoKind(label: string): PotatoKind {
+  if (/buscando/i.test(label)) return 'search';
+  if (/imagen/i.test(label)) return 'image';
+  if (/video/i.test(label)) return 'video';
+  if (/Leyendo la página|Navegando/i.test(label)) return 'read';
+  if (/archivo/i.test(label) && /Estoy/.test(label)) return 'file';
+  return 'web';
+}
+
 function ToolStatus({ part, label }: { part: { state: string; output?: unknown; errorText?: string }; label: string }) {
   const outErr = (part.output as { error?: string } | undefined)?.error;
+  const kind = potatoKind(label);
   if (part.state === "output-error" || outErr)
     return <p className="text-sm text-destructive">⚠️ No se pudo completar: {outErr ?? part.errorText}</p>;
   if (part.state === "output-available")
-    return <p className="text-xs text-muted-foreground">{label.replace(/^.*?Estoy /, "").replace(/^Creando /, "Guardado: ").replace(/^Revisando la web$/, "Web revisada")} · Listo</p>;
-  return <Shimmer>{`${label}…`}</Shimmer>;
+    return <p className="flex items-center gap-2 text-xs text-muted-foreground"><PotatoIcon kind={kind} className="size-5 opacity-70" />{label.replace(/^.*?Estoy /, "").replace(/^Creando /, "Guardado: ").replace(/^Revisando la web$/, "Web revisada")} · Listo</p>;
+  return <div className="flex items-center gap-2"><PotatoIcon kind={kind} active /><Shimmer>{`${label}…`}</Shimmer></div>;
 }
 
 // Phone photos are often several MB; the vision model rejects large images.

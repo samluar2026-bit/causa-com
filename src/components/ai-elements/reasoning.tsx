@@ -91,7 +91,7 @@ export const Reasoning = memo(
           startTimeRef.current = Date.now();
         }
       } else if (startTimeRef.current !== null) {
-        setDuration(Math.ceil((Date.now() - startTimeRef.current) / MS_IN_S));
+        setDuration(Math.round((Date.now() - startTimeRef.current) / 100) / 10);
         startTimeRef.current = null;
       }
     }, [isStreaming, setDuration]);
@@ -154,14 +154,18 @@ export type ReasoningTriggerProps = ComponentProps<
   getThinkingMessage?: (isStreaming: boolean, duration?: number) => ReactNode;
 };
 
+function LiveSeconds() {
+  const [start] = useState(() => Date.now());
+  const [now, setNow] = useState(start);
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 100); return () => clearInterval(t); }, []);
+  return <>{((now - start) / 1000).toFixed(1)}s</>;
+}
+
 const defaultGetThinkingMessage = (isStreaming: boolean, duration?: number) => {
   if (isStreaming || duration === 0) {
-    return <Shimmer duration={1}>Thinking...</Shimmer>;
+    return <Shimmer duration={1}>Razonando…</Shimmer>;
   }
-  if (duration === undefined) {
-    return <p>Thought for a few seconds</p>;
-  }
-  return <p>Thought for {duration} seconds</p>;
+  return <p>Razonado{duration === undefined ? "" : ` (${duration}s)`} ✅</p>;
 };
 
 export const ReasoningTrigger = memo(
@@ -185,6 +189,7 @@ export const ReasoningTrigger = memo(
           <>
             <BrainIcon className="size-4" />
             {getThinkingMessage(isStreaming, duration)}
+            {isStreaming && <span className="tabular-nums">(<LiveSeconds />)</span>}
             <ChevronDownIcon
               className={cn(
                 "size-4 transition-transform",

@@ -29,6 +29,8 @@ import { VideoJobCard } from "@/components/chat/video-job-card";
 import { CausaIcon, CausaIdentity } from "./causa-icon";
 import { PotatoIcon, type PotatoKind } from "./potato-icons";
 import { SpeakButton } from "./speak-button";
+import { MusicCard } from "./music-card";
+import type { Song } from "@/lib/music";
 import { WebProjectCard } from "./web-project-card";
 import { Button } from "@/components/ui/button";
 import { Paperclip } from "lucide-react";
@@ -151,6 +153,7 @@ export function ChatWindow({
             <Message key={message.id} from={message.role}>
               <MessageContent>
                 {message.role === "assistant" && <div className="flex items-center justify-between gap-2"><CausaIdentity />{!(busy && message.id === messages.at(-1)?.id) && <SpeakButton text={message.parts.map(p => p.type === "text" ? p.text : "").join("\n")} />}</div>}
+                {message.role === "assistant" && <UsedTools parts={message.parts} />}
                 {message.parts.map((part, i) => {
                   if (part.type === "reasoning") {
                     return (
@@ -222,6 +225,10 @@ export function ChatWindow({
                         )}
                       </div>
                     );
+                  }
+                  if (part.type === "tool-generate_music") {
+                    const output = part.output as { song?: Song } | undefined;
+                    return <div key={i}><ToolStatus part={part} label="🎵 Estoy componiendo tu música" />{output?.song && <MusicCard song={output.song} />}</div>;
                   }
                   if (part.type === "tool-generate_video") {
                     const output = part.output as { jobId?: string } | undefined;
@@ -423,6 +430,21 @@ function potatoKind(label: string): PotatoKind {
   if (/Leyendo la página|Navegando/i.test(label)) return 'read';
   if (/archivo/i.test(label) && /Estoy/.test(label)) return 'file';
   return 'web';
+}
+
+const TOOL_NAMES: Record<string, [string, PotatoKind]> = {
+  web_search: ["Búsqueda web", "search"], read_webpage: ["Navegación", "read"], generate_image: ["Imagen", "image"],
+  generate_video: ["Video", "video"], generate_file: ["Archivo", "file"], generate_music: ["Música", "voice"],
+  plan_website: ["Web", "web"], write_website_file: ["Web", "web"], check_website: ["Web", "web"], read_website: ["Web", "web"],
+};
+
+function UsedTools({ parts }: { parts: UIMessage["parts"] }) {
+  const used = [...new Set(parts.filter(p => p.type.startsWith("tool-") && "state" in p && p.state === "output-available").map(p => p.type.slice(5)))]
+    .map(n => TOOL_NAMES[n]).filter((x): x is [string, PotatoKind] => !!x);
+  const unique = [...new Map(used.map(u => [u[0], u])).values()];
+  if (!unique.length) return null;
+  return <div className="flex flex-wrap gap-1.5">{unique.map(([name, kind]) =>
+    <span key={name} className="inline-flex items-center gap-1 rounded-full border bg-muted px-2 py-0.5 text-xs text-muted-foreground"><PotatoIcon kind={kind} className="size-4" />{name}</span>)}</div>;
 }
 
 function ToolStatus({ part, label }: { part: { state: string; output?: unknown; errorText?: string }; label: string }) {

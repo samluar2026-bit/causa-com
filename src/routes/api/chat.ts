@@ -20,6 +20,7 @@ import { planWeb, writeWebFile, inspectWeb, ownedProject } from '@/lib/web-proje
 import { projectPlanSchema, projectFileSchema } from '@/lib/web-project';
 import { selectChatContext, chatErrorMessage } from '@/lib/chat-context';
 import { authorizesWebsiteCreation } from '@/lib/website-intent';
+import { songSchema } from '@/lib/music';
 
 export const Route = createFileRoute("/api/chat")({
   server: { handlers: { POST: ({ request }) => handleChat(request) } },
@@ -169,6 +170,12 @@ async function handleChat(request: Request) {
         content: z.string().describe("Contenido completo del archivo. Para docx/pdf/html usa Markdown simple (# títulos, - listas, | tablas |, **negrita**). Para otros formatos, el contenido exacto del archivo."),
       }),
       execute: async (input) => safe(() => generateFileToStorage(auth.userId, threadId, input)),
+    }),
+    generate_music: tool({
+      description:
+        "Compone una canción gratis (sin créditos): escribe notas que el navegador sintetiza y deja escuchar/descargar. Notas como 'C4:1' (nota:tiempos), acordes 'C4+E4+G4:2', silencio 'R:1', batería 'x:0.5'. Usa 2-5 pistas (lead, bass, pad, pluck, kick, snare, hihat), 30-60 segundos, melodía con estructura (intro, estrofa, coro) y armonía coherente.",
+      inputSchema: songSchema,
+      execute: async (song) => ({ ok: true, song }),
     }),
     generate_video: tool({
       description:

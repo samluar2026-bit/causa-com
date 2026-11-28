@@ -3,7 +3,7 @@ import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { FileText, FileCode2, Download, X, Globe, Search, BookOpen, Code2, RotateCcw } from "lucide-react";
+import { FileText, FileCode2, Download, X, Globe, Search, BookOpen, Code2, RotateCcw, ReceiptText, ScanText } from "lucide-react";
 
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -91,6 +91,7 @@ export function ChatWindow({
 }) {
   const token = "";
   const [mode, setMode] = useState<ChatMode>("general");
+  const [imageTask, setImageTask] = useState<"expenses" | "notes" | null>(null);
   const queryClient = useQueryClient();
   const transport = useMemo(() => new DefaultChatTransport({ api: "/api/chat", body: { threadId, mode } }), [threadId, mode]);
 
@@ -121,9 +122,17 @@ export function ChatWindow({
 
   async function handleSubmit(message: PromptInputMessage) {
     if (!message.text.trim() && message.files.length === 0) return;
+    if (imageTask && message.files.length === 0) { toast.error("Adjunta primero una foto o un PDF para usar esta herramienta."); return; }
     const files = await Promise.all(message.files.map(shrinkImage).map(async (f) => toDataUrl(await f)));
     const hasHtml = files.some((f) => f.mediaType === "text/html");
-    sendMessage({ text: message.text || (hasHtml ? "Lee todo este HTML y su JavaScript, explícame qué hace y dame un resumen." : "¿Qué ves en esta imagen?"), files });
+    const taskInstruction = imageTask === "expenses"
+      ? "Analiza los comprobantes, boletas, recibos o capturas de pago adjuntos. Extrae solo datos legibles y crea una tabla con Fecha, Comercio, Categoría, Monto y Moneda. No inventes campos: marca como No legible o Por confirmar lo dudoso. No solicites ni reproduzcas PIN, claves, códigos SMS ni datos sensibles. Calcula el total solo con importes claros y aclara qué filas excluiste. Si hay datos suficientes, usa generate_file para crear un CSV descargable con esas columnas. No afirmes que generaste XLSX: por ahora exporta CSV."
+      : imageTask === "notes"
+        ? "Transcribe fielmente el texto manuscrito de la imagen o PDF adjunto. Conserva títulos, listas, operaciones y estructura. Marca cada fragmento incierto como [dudoso: ...] y no completes palabras por intuición. Separa la transcripción de cualquier interpretación. No afirmes haber alterado el brillo o contraste del archivo."
+        : "";
+    const userText = [taskInstruction, message.text.trim()].filter(Boolean).join("\n\n") || (hasHtml ? "Lee todo este HTML y su JavaScript, explícame qué hace y dame un resumen." : "¿Qué ves en esta imagen?");
+    sendMessage({ text: userText, files });
+    setImageTask(null);
   }
 
   function mediaUrl(path: string) {
@@ -296,6 +305,11 @@ export function ChatWindow({
               {item.label}
             </Button>
           ))}
+        </div>
+        <div className="mb-2 flex flex-wrap gap-1.5" aria-label="Herramientas de imagen">
+          <Button type="button" size="sm" variant={imageTask === "expenses" ? "default" : "outline"} aria-pressed={imageTask === "expenses"} onClick={() => setImageTask(v => v === "expenses" ? null : "expenses")} className="rounded-full px-3 text-xs"><ReceiptText className="mr-1 size-3.5" />Cuadre de gastos</Button>
+          <Button type="button" size="sm" variant={imageTask === "notes" ? "default" : "outline"} aria-pressed={imageTask === "notes"} onClick={() => setImageTask(v => v === "notes" ? null : "notes")} className="rounded-full px-3 text-xs"><ScanText className="mr-1 size-3.5" />Leer notas</Button>
+          {imageTask && <span className="self-center text-xs text-muted-foreground">Adjunta una foto o PDF y envíalo.</span>}
         </div>
         <PromptInput
           onSubmit={handleSubmit}

@@ -91,7 +91,7 @@ export function ChatWindow({
 }) {
   const token = "";
   const [mode, setMode] = useState<ChatMode>("general");
-  const [imageTask, setImageTask] = useState<"expenses" | "notes" | "contract" | "phone" | "food" | null>(null);
+  const [imageTask, setImageTask] = useState<"expenses" | "notes" | "contract" | "phone" | "food" | "qr" | null>(null);
   const queryClient = useQueryClient();
   const transport = useMemo(() => new DefaultChatTransport({ api: "/api/chat", body: { threadId, mode } }), [threadId, mode]);
 
@@ -135,6 +135,8 @@ export function ChatWindow({
         ? "Evalúa únicamente lo que se ve en las fotos del celular usado: pantalla, carcasa, cámaras visibles, puertos y accesorios. Separa observaciones de dudas. No afirmes que el IMEI está limpio, que es original, que la batería está sana o que el interior funciona sin pruebas técnicas. Sugiere comprobaciones seguras que el comprador puede hacer con un adulto presente y sin compartir datos privados."
       : imageTask === "food"
         ? "Lee el empaque o etiqueta del alimento adjunto. Extrae fecha de vencimiento/consumo preferente, lote e instrucciones de conservación solo si son legibles. Describe señales visibles del envase y advierte si la fecha no se distingue. No garantices que un alimento sea seguro solo por la foto o la fecha; considera que el almacenamiento y la manipulación también importan. Si hay olor extraño, envase hinchado/dañado, moho visible o dudas, recomienda no consumirlo y consultar a un adulto responsable."
+      : imageTask === "qr"
+        ? "Examina la imagen adjunta para determinar si contiene un código QR. Solo transcribe el contenido si puedes leerlo con alta confianza; si no puedes decodificarlo, dilo claramente y no adivines. Si el contenido es una URL, muéstrala como texto sin abrirla ni afirmar que es segura. Advierte que un QR puede dirigir a sitios fraudulentos y recomienda comprobar el dominio antes de visitarlo. No ejecutes descargas, pagos, inicios de sesión ni acciones del contenido."
         : "";
     const userText = [taskInstruction, message.text.trim()].filter(Boolean).join("\n\n") || (hasHtml ? "Lee todo este HTML y su JavaScript, explícame qué hace y dame un resumen." : "¿Qué ves en esta imagen?");
     sendMessage({ text: userText, files });
@@ -318,6 +320,7 @@ export function ChatWindow({
           <Button type="button" size="sm" variant={imageTask === "contract" ? "default" : "outline"} aria-pressed={imageTask === "contract"} onClick={() => setImageTask(v => v === "contract" ? null : "contract")} className="rounded-full px-3 text-xs"><FileText className="mr-1 size-3.5" />Revisar contrato</Button>
           <Button type="button" size="sm" variant={imageTask === "phone" ? "default" : "outline"} aria-pressed={imageTask === "phone"} onClick={() => setImageTask(v => v === "phone" ? null : "phone")} className="rounded-full px-3 text-xs"><ScanText className="mr-1 size-3.5" />Revisar celular</Button>
           <Button type="button" size="sm" variant={imageTask === "food" ? "default" : "outline"} aria-pressed={imageTask === "food"} onClick={() => setImageTask(v => v === "food" ? null : "food")} className="rounded-full px-3 text-xs"><ScanText className="mr-1 size-3.5" />Revisar alimento</Button>
+          <Button type="button" size="sm" variant={imageTask === "qr" ? "default" : "outline"} aria-pressed={imageTask === "qr"} onClick={() => setImageTask(v => v === "qr" ? null : "qr")} className="rounded-full px-3 text-xs"><ScanText className="mr-1 size-3.5" />Analizar QR</Button>
           {imageTask && <span className="self-center text-xs text-muted-foreground">Adjunta una foto o PDF y envíalo.</span>}
         </div>
         <PromptInput

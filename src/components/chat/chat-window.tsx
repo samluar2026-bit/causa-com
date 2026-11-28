@@ -35,7 +35,7 @@ import { WebProjectCard } from "./web-project-card";
 import { Button } from "@/components/ui/button";
 import { Paperclip } from "lucide-react";
 
-type ChatMode = "general" | "study" | "wellbeing" | "health" | "legal";
+type ChatMode = "general" | "study" | "wellbeing" | "health" | "legal" | "route";
 
 const CHAT_MODES: { id: ChatMode; label: string }[] = [
   { id: "general", label: "General" },
@@ -43,6 +43,7 @@ const CHAT_MODES: { id: ChatMode; label: string }[] = [
   { id: "wellbeing", label: "Bienestar" },
   { id: "health", label: "Salud informativa" },
   { id: "legal", label: "Orientación legal" },
+  { id: "route", label: "Causa Route" },
 ];
 
 const SUGGESTIONS = [

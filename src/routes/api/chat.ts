@@ -120,7 +120,8 @@ async function handleChat(request: Request) {
       return { error: /402|credit|crédit/i.test(msg) ? "Sin créditos de Lovable para imágenes/videos." : msg.slice(0, 200) };
     }
   };
-  const system = SYSTEM_PROMPT + "\n\nDespués de usar cualquier herramienta, SIEMPRE escribe una respuesta final al usuario explicando el resultado. Si la herramienta devolvió un error, explícalo con palabras simples." +
+  const limaDateTime = new Intl.DateTimeFormat("es-PE", { dateStyle: "full", timeStyle: "long", timeZone: "America/Lima" }).format(new Date());
+  const system = SYSTEM_PROMPT + `\n\nFecha y hora actual en Perú (America/Lima): ${limaDateTime}. Usa este dato para fechas relativas; no lo inventes.` + "\n\nDespués de usar cualquier herramienta, SIEMPRE escribe una respuesta final al usuario explicando el resultado. Si la herramienta devolvió un error, explícalo con palabras simples." +
     (context.shortened ? "\nSe omitieron turnos antiguos para mantener el pedido manejable; no afirmes recordar detalles ausentes. Lee el proyecto con read_website antes de continuar una web." : "") +
     (memory ? `\n\nMemoria (conversaciones anteriores de este usuario; úsala para recordar sus datos y preferencias):\n${memory}` : "");
 

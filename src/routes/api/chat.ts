@@ -40,13 +40,14 @@ async function handleChat(request: Request) {
     return new Response(JSON.stringify({ error: "AI not configured" }), { status: 500 });
   }
 
-  let body: { messages?: UIMessage[]; threadId?: string };
+  let body: { messages?: UIMessage[]; threadId?: string; mode?: string };
   try {
     body = await request.json();
   } catch {
     return new Response(JSON.stringify({ error: "Invalid body" }), { status: 400 });
   }
   const { messages, threadId } = body;
+  const mode = ["general", "study", "wellbeing", "health", "legal"].includes(body.mode ?? "") ? body.mode : "general";
   if (!Array.isArray(messages) || !threadId) {
     return new Response(JSON.stringify({ error: "Missing messages or threadId" }), {
       status: 400,
@@ -121,7 +122,14 @@ async function handleChat(request: Request) {
     }
   };
   const limaDateTime = new Intl.DateTimeFormat("es-PE", { dateStyle: "full", timeStyle: "long", timeZone: "America/Lima" }).format(new Date());
-  const system = SYSTEM_PROMPT + `\n\nFecha y hora actual en Perú (America/Lima): ${limaDateTime}. Usa este dato para fechas relativas; no lo inventes.` + "\n\nDespués de usar cualquier herramienta, SIEMPRE escribe una respuesta final al usuario explicando el resultado. Si la herramienta devolvió un error, explícalo con palabras simples." +
+  const modeInstructions: Record<string, string> = {
+    general: "Modo General: responde de forma directa y equilibrada.",
+    study: "Modo Estudio: enseña paso a paso, adapta la explicación al nivel indicado, usa ejemplos y comprueba la comprensión sin hacer la tarea a ciegas.",
+    wellbeing: "Modo Bienestar: escucha sin juzgar, ofrece apoyo emocional general y pasos sencillos. No diagnostiques ni sustituyas a un profesional; si hay riesgo o angustia intensa, anima a acudir a un adulto de confianza y ayuda local.",
+    health: "Modo Salud informativa: explica información general con cautela. No diagnostiques, no prescribas ni indiques dosis personalizadas. Señala cuándo consultar a un profesional y, ante una urgencia, pedir ayuda a un adulto y a los servicios locales.",
+    legal: "Modo Orientación legal: explica conceptos y opciones generales, prioriza fuentes oficiales peruanas cuando corresponda y aclara que no eres abogado ni das asesoría legal personalizada.",
+  };
+  const system = SYSTEM_PROMPT + `\n\nModo activo: ${modeInstructions[mode]}` + `\n\nFecha y hora actual en Perú (America/Lima): ${limaDateTime}. Usa este dato para fechas relativas; no lo inventes.` + "\n\nDespués de usar cualquier herramienta, SIEMPRE escribe una respuesta final al usuario explicando el resultado. Si la herramienta devolvió un error, explícalo con palabras simples." +
     (context.shortened ? "\nSe omitieron turnos antiguos para mantener el pedido manejable; no afirmes recordar detalles ausentes. Lee el proyecto con read_website antes de continuar una web." : "") +
     (memory ? `\n\nMemoria (conversaciones anteriores de este usuario; úsala para recordar sus datos y preferencias):\n${memory}` : "");
 

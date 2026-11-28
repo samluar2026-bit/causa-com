@@ -35,6 +35,16 @@ import { WebProjectCard } from "./web-project-card";
 import { Button } from "@/components/ui/button";
 import { Paperclip } from "lucide-react";
 
+type ChatMode = "general" | "study" | "wellbeing" | "health" | "legal";
+
+const CHAT_MODES: { id: ChatMode; label: string }[] = [
+  { id: "general", label: "General" },
+  { id: "study", label: "Estudio" },
+  { id: "wellbeing", label: "Bienestar" },
+  { id: "health", label: "Salud informativa" },
+  { id: "legal", label: "Orientación legal" },
+];
+
 const SUGGESTIONS = [
   { icon: Globe, label: "Crear una web", prompt: "Crea una web profesional para una cafetería. Elige el diseño y los detalles y entrégame la vista previa." },
   { icon: Search, label: "Buscar en internet", prompt: "Busca las noticias más importantes de Perú de hoy y muéstrame sus fuentes." },
@@ -80,8 +90,9 @@ export function ChatWindow({
   initialMessages: UIMessage[];
 }) {
   const token = "";
+  const [mode, setMode] = useState<ChatMode>("general");
   const queryClient = useQueryClient();
-  const transport = useMemo(() => new DefaultChatTransport({ api: "/api/chat", body: { threadId } }), [threadId]);
+  const transport = useMemo(() => new DefaultChatTransport({ api: "/api/chat", body: { threadId, mode } }), [threadId, mode]);
 
   const { messages, sendMessage, status, stop, error, regenerate } = useChat({
     id: threadId,
@@ -278,6 +289,14 @@ export function ChatWindow({
       </Conversation>
 
       <div className="mx-auto w-full max-w-3xl shrink-0 bg-background px-4 pb-4">
+        <div className="mb-2 flex flex-wrap gap-1.5" aria-label="Modo de Causa">
+          {CHAT_MODES.map((item) => (
+            <Button key={item.id} type="button" size="sm" variant={mode === item.id ? "default" : "outline"}
+              aria-pressed={mode === item.id} onClick={() => setMode(item.id)} className="rounded-full px-3 text-xs">
+              {item.label}
+            </Button>
+          ))}
+        </div>
         <PromptInput
           onSubmit={handleSubmit}
           accept="image/*,application/pdf,text/html,.html,.htm,.js,.css,.txt,.json"

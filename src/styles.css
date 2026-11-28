@@ -178,77 +178,33 @@
 @media (prefers-reduced-motion: reduce) { .potato-active .potato-prop { animation: none; } }
 
 
-/* Premium accent themes: dark surfaces stay consistent while the accent is user-selectable. */
-.premium-shell {
-  --premium-glow: color-mix(in oklch, var(--primary) 24%, transparent);
+/* Fixed combined premium theme for Causa's menu. The controls keep their own styles. */
+.premium-shell.premium-theme-combined {
+  --primary: oklch(0.76 0.13 235);
+  --primary-foreground: oklch(0.15 0.025 245);
+  --ring: oklch(0.76 0.13 220);
+  --accent: oklch(0.24 0.045 225);
+  --accent-foreground: oklch(0.96 0.015 210);
+  --premium-blue: oklch(0.3 0.09 250);
+  --premium-cyan: oklch(0.31 0.07 210);
+  --premium-teal: oklch(0.27 0.06 180);
+  background:
+    radial-gradient(ellipse at 8% 0%, color-mix(in oklch, var(--premium-blue) 38%, transparent), transparent 42%),
+    radial-gradient(ellipse at 92% 8%, color-mix(in oklch, var(--premium-cyan) 30%, transparent), transparent 38%),
+    linear-gradient(145deg, oklch(0.12 0.025 250), oklch(0.115 0.018 220) 52%, oklch(0.12 0.025 185));
 }
-.premium-shell.premium-theme-blue {
-  --primary: oklch(0.68 0.19 255);
-  --primary-foreground: oklch(0.98 0.01 250);
-  --ring: var(--primary);
-  --accent: oklch(0.25 0.055 255);
-  --accent-foreground: oklch(0.96 0.02 250);
-  --sidebar-primary: var(--primary);
-  --sidebar-ring: var(--primary);
+.premium-shell.premium-theme-combined > div:last-child {
+  background:
+    linear-gradient(110deg, color-mix(in oklch, var(--premium-blue) 22%, var(--background)), color-mix(in oklch, var(--premium-cyan) 18%, var(--background)) 55%, color-mix(in oklch, var(--premium-teal) 20%, var(--background))) !important;
+  border-top: 1px solid color-mix(in oklch, oklch(0.72 0.11 215) 25%, var(--border));
+  box-shadow: 0 -12px 32px -28px oklch(0.72 0.13 215 / 65%);
 }
-.premium-shell.premium-theme-emerald {
-  --primary: oklch(0.72 0.17 160);
-  --primary-foreground: oklch(0.13 0.03 160);
-  --ring: var(--primary);
-  --accent: oklch(0.25 0.055 160);
-  --accent-foreground: oklch(0.96 0.02 160);
-  --sidebar-primary: var(--primary);
-  --sidebar-ring: var(--primary);
-}
-.premium-shell.premium-theme-gold {
-  --primary: oklch(0.8 0.16 85);
-  --primary-foreground: oklch(0.16 0.035 75);
-  --ring: var(--primary);
-  --accent: oklch(0.27 0.055 80);
-  --accent-foreground: oklch(0.97 0.025 85);
-  --sidebar-primary: var(--primary);
-  --sidebar-ring: var(--primary);
-}
-.premium-shell.premium-theme-rose {
-  --primary: oklch(0.68 0.2 15);
-  --primary-foreground: oklch(0.99 0.01 15);
-  --ring: var(--primary);
-  --accent: oklch(0.27 0.06 15);
-  --accent-foreground: oklch(0.97 0.02 15);
-  --sidebar-primary: var(--primary);
-  --sidebar-ring: var(--primary);
-}
-.premium-shell.premium-theme-ice {
-  --primary: oklch(0.76 0.13 215);
-  --primary-foreground: oklch(0.14 0.035 215);
-  --ring: var(--primary);
-  --accent: oklch(0.25 0.055 215);
-  --accent-foreground: oklch(0.97 0.02 215);
-  --sidebar-primary: var(--primary);
-  --sidebar-ring: var(--primary);
-}
-.premium-shell .premium-theme-picker {
-  width: fit-content;
-  max-width: 100%;
-  padding: 7px 10px;
-  border: 1px solid color-mix(in oklch, var(--primary) 24%, var(--border));
-  border-radius: 999px;
-  background: linear-gradient(110deg, color-mix(in oklch, var(--primary) 9%, var(--card)), var(--card));
-  box-shadow: 0 5px 22px -16px var(--premium-glow);
-}
-.premium-shell .premium-swatch {
-  background: var(--swatch);
-  border-color: color-mix(in srgb, var(--swatch) 72%, white);
-  box-shadow: 0 0 0 0 transparent;
-}
-.premium-shell .premium-swatch.is-selected {
-  border-color: white;
-  box-shadow: 0 0 0 2px var(--swatch), 0 0 16px color-mix(in srgb, var(--swatch) 45%, transparent);
-}
-.premium-shell .premium-theme-picker + div[aria-label="Modo de Causa"] button[aria-pressed="true"],
-.premium-shell .premium-theme-picker ~ div[aria-label="Herramientas de imagen"] button[aria-pressed="true"] {
-  box-shadow: 0 0 18px -8px var(--premium-glow);
+.premium-shell.premium-theme-combined [aria-label="Modo de Causa"],
+.premium-shell.premium-theme-combined [aria-label="Herramientas de imagen"] {
+  border-radius: 16px;
 }
 @media (max-width: 640px) {
-  .premium-shell .premium-theme-picker { border-radius: 18px; }
+  .premium-shell.premium-theme-combined > div:last-child {
+    border-radius: 18px 18px 0 0;
+  }
 }

@@ -27,7 +27,7 @@ const MIME_BY_EXT: Record<string, string> = {
   sh: "text/x-shellscript; charset=utf-8",
 };
 
-export type FileKind = "docx" | "pdf" | "html" | "plain";
+export type FileKind = "docx" | "pdf" | "html" | "xlsx" | "plain";
 
 export interface GeneratedFileResult {
   path: string;
@@ -587,6 +587,112 @@ ${markdownToHtmlBody(content)}
 </html>`;
 }
 
+
+// --- XLSX generation (CSV/TSV input, genuine Office Open XML workbook) ---
+
+function parseDelimited(content: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let cell = "";
+  let quoted = false;
+  const delimiter = content.split("\n", 1)[0]?.includes("\t") ? "\t" : ",";
+  for (let i = 0; i < content.length; i += 1) {
+    const ch = content[i] ?? "";
+    if (ch === '"' && quoted && content[i + 1] === '"') { cell += '"'; i += 1; }
+    else if (ch === '"') quoted = !quoted;
+    else if (ch === delimiter && !quoted) { row.push(cell); cell = ""; }
+    else if ((ch === "\n" || ch === "\r") && !quoted) {
+      if (ch === "\r" && content[i + 1] === "\n") i += 1;
+      row.push(cell); cell = "";
+      if (row.some((value) => value.length > 0)) rows.push(row);
+      row = [];
+    } else cell += ch;
+  }
+  row.push(cell);
+  if (row.some((value) => value.length > 0)) rows.push(row);
+  return rows;
+}
+
+function xmlEscape(value: string): string {
+  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+}
+
+function columnName(index: number): string {
+  let n = index + 1;
+  let name = "";
+  while (n > 0) { const remainder = (n - 1) % 26; name = String.fromCharCode(65 + remainder) + name; n = Math.floor((n - 1) / 26); }
+  return name;
+}
+
+function crc32(bytes: Uint8Array): number {
+  let crc = 0xffffffff;
+  for (const byte of bytes) {
+    crc ^= byte;
+    for (let bit = 0; bit < 8; bit += 1) crc = (crc >>> 1) ^ ((crc & 1) ? 0xedb88320 : 0);
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+function makeZip(files: Array<{ name: string; data: Uint8Array }>): Uint8Array {
+  const encoder = new TextEncoder();
+  const localParts: Uint8Array[] = [];
+  const centralParts: Uint8Array[] = [];
+  let offset = 0;
+  const u16 = (view: DataView, at: number, value: number) => view.setUint16(at, value, true);
+  const u32 = (view: DataView, at: number, value: number) => view.setUint32(at, value, true);
+  for (const file of files) {
+    const name = encoder.encode(file.name);
+    const crc = crc32(file.data);
+    const local = new Uint8Array(30 + name.length + file.data.length);
+    const lv = new DataView(local.buffer);
+    u32(lv, 0, 0x04034b50); u16(lv, 4, 20); u16(lv, 6, 0x0800); u16(lv, 8, 0);
+    u32(lv, 14, crc); u32(lv, 18, file.data.length); u32(lv, 22, file.data.length);
+    u16(lv, 26, name.length); u16(lv, 28, 0);
+    local.set(name, 30); local.set(file.data, 30 + name.length);
+    localParts.push(local);
+    const central = new Uint8Array(46 + name.length);
+    const cv = new DataView(central.buffer);
+    u32(cv, 0, 0x02014b50); u16(cv, 4, 20); u16(cv, 6, 20); u16(cv, 8, 0x0800); u16(cv, 10, 0);
+    u32(cv, 16, crc); u32(cv, 20, file.data.length); u32(cv, 24, file.data.length);
+    u16(cv, 28, name.length); u16(cv, 30, 0); u16(cv, 32, 0); u16(cv, 34, 0); u16(cv, 36, 0);
+    u32(cv, 38, 0); u32(cv, 42, offset);
+    central.set(name, 46); centralParts.push(central);
+    offset += local.length;
+  }
+  const centralSize = centralParts.reduce((sum, part) => sum + part.length, 0);
+  const end = new Uint8Array(22);
+  const ev = new DataView(end.buffer);
+  u32(ev, 0, 0x06054b50); u16(ev, 8, files.length); u16(ev, 10, files.length);
+  u32(ev, 12, centralSize); u32(ev, 16, offset); u16(ev, 20, 0);
+  const result = new Uint8Array(offset + centralSize + end.length);
+  let cursor = 0;
+  for (const part of localParts) { result.set(part, cursor); cursor += part.length; }
+  for (const part of centralParts) { result.set(part, cursor); cursor += part.length; }
+  result.set(end, cursor);
+  return result;
+}
+
+function renderXlsx(content: string): Uint8Array {
+  const rows = parseDelimited(content);
+  if (!rows.length) throw new Error("El XLSX necesita una tabla CSV o TSV con al menos una fila.");
+  if (rows.length > 20_000 || rows.reduce((sum, row) => sum + row.length, 0) > 200_000) throw new Error("La tabla supera el límite de filas o celdas para XLSX.");
+  const sheetRows = rows.map((row, ri) => {
+    const cells = row.map((value, ci) => {
+      const ref = `${columnName(ci)}${ri + 1}`;
+      return `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${xmlEscape(value)}</t></is></c>`;
+    }).join("");
+    return `<row r="${ri + 1}">${cells}</row>`;
+  }).join("");
+  const files = [
+    { name: "[Content_Types].xml", data: new TextEncoder().encode('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>') },
+    { name: "_rels/.rels", data: new TextEncoder().encode('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>') },
+    { name: "xl/workbook.xml", data: new TextEncoder().encode('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Datos" sheetId="1" r:id="rId1"/></sheets></workbook>') },
+    { name: "xl/_rels/workbook.xml.rels", data: new TextEncoder().encode('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>') },
+    { name: "xl/worksheets/sheet1.xml", data: new TextEncoder().encode(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${sheetRows}</sheetData></worksheet>`) },
+  ];
+  return makeZip(files);
+}
+
 // --- Public API ---
 
 function normalizeKind(filename: string): FileKind {
@@ -594,6 +700,7 @@ function normalizeKind(filename: string): FileKind {
   if (ext === "docx") return "docx";
   if (ext === "pdf") return "pdf";
   if (ext === "html" || ext === "htm") return "html";
+  if (ext === "xlsx") return "xlsx";
   return "plain";
 }
 
@@ -629,6 +736,9 @@ export async function generateFileToStorage(
   } else if (kind === "html") {
     bytes = new TextEncoder().encode(renderHtml(title, input.content));
     mimeType = MIME_BY_EXT["html"] ?? "text/html; charset=utf-8";
+  } else if (kind === "xlsx") {
+    bytes = renderXlsx(input.content);
+    mimeType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
   } else {
     bytes = new TextEncoder().encode(input.content);
     mimeType = MIME_BY_EXT[ext] ?? "application/octet-stream";

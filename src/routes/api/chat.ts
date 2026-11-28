@@ -47,7 +47,7 @@ async function handleChat(request: Request) {
     return new Response(JSON.stringify({ error: "Invalid body" }), { status: 400 });
   }
   const { messages, threadId } = body;
-  const mode = ["general", "study", "wellbeing", "health", "legal"].includes(body.mode ?? "") ? body.mode : "general";
+  const mode = ["general", "study", "wellbeing", "health", "legal", "route"].includes(body.mode ?? "") ? body.mode : "general";
   if (!Array.isArray(messages) || !threadId) {
     return new Response(JSON.stringify({ error: "Missing messages or threadId" }), {
       status: 400,
@@ -128,6 +128,7 @@ async function handleChat(request: Request) {
     wellbeing: "Modo Bienestar: escucha sin juzgar, ofrece apoyo emocional general y pasos sencillos. No diagnostiques ni sustituyas a un profesional; si hay riesgo o angustia intensa, anima a acudir a un adulto de confianza y ayuda local.",
     health: "Modo Salud informativa: explica información general con cautela. No diagnostiques, no prescribas ni indiques dosis personalizadas. Señala cuándo consultar a un profesional y, ante una urgencia, pedir ayuda a un adulto y a los servicios locales.",
     legal: "Modo Orientación legal: explica conceptos y opciones generales, prioriza fuentes oficiales peruanas cuando corresponda y aclara que no eres abogado ni das asesoría legal personalizada.",
+    route: "Modo Causa Route: ayuda a planificar desplazamientos en Perú. Primero solicita los datos imprescindibles que falten, como punto de partida y destino, y si viaja a pie o en transporte público/privado. Para rutas, tarifas, horarios, desvíos o servicios actuales usa web_search y fuentes oficiales o del operador cuando estén disponibles; cita enlaces y fechas. Nunca inventes rutas, paraderos, tarifas ni horarios. Distingue información confirmada de estimaciones y avisa si no hay datos fiables. No afirmes tener GPS en vivo, ubicación exacta, seguimiento ni integración con buses/combis. Da consejos generales de seguridad vial y recomienda que un menor coordine el viaje con un adulto responsable; no sugieras subir a vehículos informales o compartir datos personales con desconocidos.",
   };
   const system = SYSTEM_PROMPT + `\n\nModo activo: ${modeInstructions[mode]}` + `\n\nFecha y hora actual en Perú (America/Lima): ${limaDateTime}. Usa este dato para fechas relativas; no lo inventes.` + "\n\nDespués de usar cualquier herramienta, SIEMPRE escribe una respuesta final al usuario explicando el resultado. Si la herramienta devolvió un error, explícalo con palabras simples." +
     (context.shortened ? "\nSe omitieron turnos antiguos para mantener el pedido manejable; no afirmes recordar detalles ausentes. Lee el proyecto con read_website antes de continuar una web." : "") +

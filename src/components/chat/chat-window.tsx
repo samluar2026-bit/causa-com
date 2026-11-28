@@ -3,7 +3,7 @@ import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { FileText, FileCode2, Download, X, Globe, Search, BookOpen, Code2, RotateCcw, ReceiptText, ScanText } from "lucide-react";
+import { FileText, FileCode2, Download, X, Globe, Search, BookOpen, Code2, RotateCcw, ReceiptText, ScanText, Palette, Check } from "lucide-react";
 
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -36,6 +36,15 @@ import { Button } from "@/components/ui/button";
 import { Paperclip } from "lucide-react";
 
 type ChatMode = "general" | "study" | "wellbeing" | "health" | "legal" | "route";
+type PremiumTheme = "blue" | "emerald" | "gold" | "rose" | "ice";
+
+const PREMIUM_THEMES: { id: PremiumTheme; label: string; color: string }[] = [
+  { id: "blue", label: "Azul eléctrico", color: "#3b82f6" },
+  { id: "emerald", label: "Esmeralda", color: "#10b981" },
+  { id: "gold", label: "Oro", color: "#eab308" },
+  { id: "rose", label: "Rosa rubí", color: "#f43f5e" },
+  { id: "ice", label: "Cian hielo", color: "#06b6d4" },
+];
 
 const CHAT_MODES: { id: ChatMode; label: string }[] = [
   { id: "general", label: "General" },
@@ -92,6 +101,17 @@ export function ChatWindow({
 }) {
   const token = "";
   const [mode, setMode] = useState<ChatMode>("general");
+  const [premiumTheme, setPremiumTheme] = useState<PremiumTheme>("blue");
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("causa-premium-theme") as PremiumTheme | null;
+      if (saved && PREMIUM_THEMES.some((item) => item.id === saved)) setPremiumTheme(saved);
+    } catch { /* La app sigue funcionando aunque el almacenamiento esté bloqueado. */ }
+  }, []);
+  function changePremiumTheme(next: PremiumTheme) {
+    setPremiumTheme(next);
+    try { localStorage.setItem("causa-premium-theme", next); } catch { /* Preferencia temporal si no hay almacenamiento. */ }
+  }
   const [imageTask, setImageTask] = useState<"expenses" | "notes" | "contract" | "phone" | "food" | "qr" | null>(null);
   const queryClient = useQueryClient();
   const transport = useMemo(() => new DefaultChatTransport({ api: "/api/chat", body: { threadId, mode } }), [threadId, mode]);
@@ -149,7 +169,7 @@ export function ChatWindow({
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-1 flex-col">
+    <div className={cn("premium-shell flex h-full min-h-0 flex-1 flex-col", `premium-theme-${premiumTheme}`)}>
       <Conversation className="min-h-0 flex-1" initial={messages.length === 0 ? false : "smooth"}>
         <ConversationContent className="mx-auto w-full max-w-3xl gap-6 px-4 py-6">
           {messages.length === 0 && (
@@ -307,6 +327,24 @@ export function ChatWindow({
       </Conversation>
 
       <div className="mx-auto w-full max-w-3xl shrink-0 bg-background px-4 pb-4">
+        <div className="premium-theme-picker mb-3 flex flex-wrap items-center gap-2" aria-label="Colores premium">
+          <span className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-muted-foreground"><Palette className="size-3.5" /> TEMA PREMIUM</span>
+          {PREMIUM_THEMES.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              title={item.label}
+              aria-label={`Usar tema ${item.label}`}
+              aria-pressed={premiumTheme === item.id}
+              onClick={() => changePremiumTheme(item.id)}
+              className={cn("premium-swatch inline-flex size-7 items-center justify-center rounded-full border-2 transition-all", premiumTheme === item.id ? "is-selected scale-110" : "opacity-75 hover:scale-110 hover:opacity-100")}
+              style={{ "--swatch": item.color } as React.CSSProperties}
+            >
+              {premiumTheme === item.id && <Check className="size-3.5 text-white drop-shadow" />}
+            </button>
+          ))}
+          <span className="text-[11px] text-muted-foreground">{PREMIUM_THEMES.find((item) => item.id === premiumTheme)?.label}</span>
+        </div>
         <div className="mb-2 flex flex-wrap gap-1.5" aria-label="Modo de Causa">
           {CHAT_MODES.map((item) => (
             <Button key={item.id} type="button" size="sm" variant={mode === item.id ? "default" : "outline"}

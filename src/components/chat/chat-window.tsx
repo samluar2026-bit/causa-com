@@ -91,7 +91,7 @@ export function ChatWindow({
 }) {
   const token = "";
   const [mode, setMode] = useState<ChatMode>("general");
-  const [imageTask, setImageTask] = useState<"expenses" | "notes" | "contract" | "phone" | null>(null);
+  const [imageTask, setImageTask] = useState<"expenses" | "notes" | "contract" | "phone" | "food" | null>(null);
   const queryClient = useQueryClient();
   const transport = useMemo(() => new DefaultChatTransport({ api: "/api/chat", body: { threadId, mode } }), [threadId, mode]);
 
@@ -133,6 +133,8 @@ export function ChatWindow({
         ? "Revisa el contrato o sus páginas adjuntas. Resume obligaciones, pagos, plazos, renovaciones, penalidades, cancelación, tratamiento de datos y cláusulas que merecen atención. Cita la sección o frase visible y explica en lenguaje sencillo por qué conviene revisarla. No declares que una cláusula es ilegal ni sustituyas a un abogado. Señala páginas faltantes o texto ilegible y recomienda no firmar bajo presión."
       : imageTask === "phone"
         ? "Evalúa únicamente lo que se ve en las fotos del celular usado: pantalla, carcasa, cámaras visibles, puertos y accesorios. Separa observaciones de dudas. No afirmes que el IMEI está limpio, que es original, que la batería está sana o que el interior funciona sin pruebas técnicas. Sugiere comprobaciones seguras que el comprador puede hacer con un adulto presente y sin compartir datos privados."
+      : imageTask === "food"
+        ? "Lee el empaque o etiqueta del alimento adjunto. Extrae fecha de vencimiento/consumo preferente, lote e instrucciones de conservación solo si son legibles. Describe señales visibles del envase y advierte si la fecha no se distingue. No garantices que un alimento sea seguro solo por la foto o la fecha; considera que el almacenamiento y la manipulación también importan. Si hay olor extraño, envase hinchado/dañado, moho visible o dudas, recomienda no consumirlo y consultar a un adulto responsable."
         : "";
     const userText = [taskInstruction, message.text.trim()].filter(Boolean).join("\n\n") || (hasHtml ? "Lee todo este HTML y su JavaScript, explícame qué hace y dame un resumen." : "¿Qué ves en esta imagen?");
     sendMessage({ text: userText, files });
@@ -315,6 +317,7 @@ export function ChatWindow({
           <Button type="button" size="sm" variant={imageTask === "notes" ? "default" : "outline"} aria-pressed={imageTask === "notes"} onClick={() => setImageTask(v => v === "notes" ? null : "notes")} className="rounded-full px-3 text-xs"><ScanText className="mr-1 size-3.5" />Leer notas</Button>
           <Button type="button" size="sm" variant={imageTask === "contract" ? "default" : "outline"} aria-pressed={imageTask === "contract"} onClick={() => setImageTask(v => v === "contract" ? null : "contract")} className="rounded-full px-3 text-xs"><FileText className="mr-1 size-3.5" />Revisar contrato</Button>
           <Button type="button" size="sm" variant={imageTask === "phone" ? "default" : "outline"} aria-pressed={imageTask === "phone"} onClick={() => setImageTask(v => v === "phone" ? null : "phone")} className="rounded-full px-3 text-xs"><ScanText className="mr-1 size-3.5" />Revisar celular</Button>
+          <Button type="button" size="sm" variant={imageTask === "food" ? "default" : "outline"} aria-pressed={imageTask === "food"} onClick={() => setImageTask(v => v === "food" ? null : "food")} className="rounded-full px-3 text-xs"><ScanText className="mr-1 size-3.5" />Revisar alimento</Button>
           {imageTask && <span className="self-center text-xs text-muted-foreground">Adjunta una foto o PDF y envíalo.</span>}
         </div>
         <PromptInput

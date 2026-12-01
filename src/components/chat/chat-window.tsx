@@ -306,21 +306,21 @@ export function ChatWindow({
       </Conversation>
 
       <div className="mx-auto w-full max-w-3xl shrink-0 bg-background px-4 pb-4">
-        <div className="mb-2 flex flex-wrap gap-1.5" aria-label="Modo de Causa">
+        <div role="group" className="mb-2 flex w-full flex-nowrap gap-1.5 overflow-x-auto overscroll-x-contain pb-1" aria-label="Modo de Causa">
           {CHAT_MODES.map((item) => (
             <Button key={item.id} type="button" size="sm" variant={mode === item.id ? "default" : "outline"}
-              aria-pressed={mode === item.id} onClick={() => setMode(item.id)} className="rounded-full px-3 text-xs">
+              aria-pressed={mode === item.id} onClick={() => setMode(item.id)} className="shrink-0 whitespace-nowrap rounded-full px-3 text-xs">
               {item.label}
             </Button>
           ))}
         </div>
-        <div className="mb-2 flex flex-wrap gap-1.5" aria-label="Herramientas de imagen">
-          <Button type="button" size="sm" variant={imageTask === "expenses" ? "default" : "outline"} aria-pressed={imageTask === "expenses"} onClick={() => setImageTask(v => v === "expenses" ? null : "expenses")} className="rounded-full px-3 text-xs"><ReceiptText className="mr-1 size-3.5" />Cuadre de gastos</Button>
-          <Button type="button" size="sm" variant={imageTask === "notes" ? "default" : "outline"} aria-pressed={imageTask === "notes"} onClick={() => setImageTask(v => v === "notes" ? null : "notes")} className="rounded-full px-3 text-xs"><ScanText className="mr-1 size-3.5" />Leer notas</Button>
-          <Button type="button" size="sm" variant={imageTask === "contract" ? "default" : "outline"} aria-pressed={imageTask === "contract"} onClick={() => setImageTask(v => v === "contract" ? null : "contract")} className="rounded-full px-3 text-xs"><FileText className="mr-1 size-3.5" />Revisar contrato</Button>
-          <Button type="button" size="sm" variant={imageTask === "phone" ? "default" : "outline"} aria-pressed={imageTask === "phone"} onClick={() => setImageTask(v => v === "phone" ? null : "phone")} className="rounded-full px-3 text-xs"><ScanText className="mr-1 size-3.5" />Revisar celular</Button>
-          <Button type="button" size="sm" variant={imageTask === "food" ? "default" : "outline"} aria-pressed={imageTask === "food"} onClick={() => setImageTask(v => v === "food" ? null : "food")} className="rounded-full px-3 text-xs"><ScanText className="mr-1 size-3.5" />Revisar alimento</Button>
-          <Button type="button" size="sm" variant={imageTask === "qr" ? "default" : "outline"} aria-pressed={imageTask === "qr"} onClick={() => setImageTask(v => v === "qr" ? null : "qr")} className="rounded-full px-3 text-xs"><ScanText className="mr-1 size-3.5" />Analizar QR</Button>
+        <div role="group" className="mb-2 flex w-full flex-nowrap gap-1.5 overflow-x-auto overscroll-x-contain pb-1" aria-label="Herramientas de imagen">
+          <Button type="button" size="sm" variant={imageTask === "expenses" ? "default" : "outline"} aria-pressed={imageTask === "expenses"} onClick={() => setImageTask(v => v === "expenses" ? null : "expenses")} className="shrink-0 whitespace-nowrap rounded-full px-3 text-xs"><ReceiptText className="mr-1 size-3.5" />Cuadre de gastos</Button>
+          <Button type="button" size="sm" variant={imageTask === "notes" ? "default" : "outline"} aria-pressed={imageTask === "notes"} onClick={() => setImageTask(v => v === "notes" ? null : "notes")} className="shrink-0 whitespace-nowrap rounded-full px-3 text-xs"><ScanText className="mr-1 size-3.5" />Leer notas</Button>
+          <Button type="button" size="sm" variant={imageTask === "contract" ? "default" : "outline"} aria-pressed={imageTask === "contract"} onClick={() => setImageTask(v => v === "contract" ? null : "contract")} className="shrink-0 whitespace-nowrap rounded-full px-3 text-xs"><FileText className="mr-1 size-3.5" />Revisar contrato</Button>
+          <Button type="button" size="sm" variant={imageTask === "phone" ? "default" : "outline"} aria-pressed={imageTask === "phone"} onClick={() => setImageTask(v => v === "phone" ? null : "phone")} className="shrink-0 whitespace-nowrap rounded-full px-3 text-xs"><ScanText className="mr-1 size-3.5" />Revisar celular</Button>
+          <Button type="button" size="sm" variant={imageTask === "food" ? "default" : "outline"} aria-pressed={imageTask === "food"} onClick={() => setImageTask(v => v === "food" ? null : "food")} className="shrink-0 whitespace-nowrap rounded-full px-3 text-xs"><ScanText className="mr-1 size-3.5" />Revisar alimento</Button>
+          <Button type="button" size="sm" variant={imageTask === "qr" ? "default" : "outline"} aria-pressed={imageTask === "qr"} onClick={() => setImageTask(v => v === "qr" ? null : "qr")} className="shrink-0 whitespace-nowrap rounded-full px-3 text-xs"><ScanText className="mr-1 size-3.5" />Analizar QR</Button>
           {imageTask && <span className="self-center text-xs text-muted-foreground">Adjunta una foto o PDF y envíalo.</span>}
         </div>
         <PromptInput

@@ -47,7 +47,7 @@ async function handleChat(request: Request) {
     return new Response(JSON.stringify({ error: "Invalid body" }), { status: 400 });
   }
   const { messages, threadId } = body;
-  const mode = ["general", "study", "wellbeing", "health", "legal", "route"].includes(body.mode ?? "") ? body.mode : "general";
+  const mode = (["general", "study", "wellbeing", "health", "legal", "route"] as const).find(candidate => candidate === body.mode) ?? "general";
   if (!Array.isArray(messages) || !threadId) {
     return new Response(JSON.stringify({ error: "Missing messages or threadId" }), {
       status: 400,

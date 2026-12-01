@@ -21,6 +21,7 @@ export type Database = {
           last_request_at: string | null
           token_hash: string
         }
+        ComputedFields: never
         Insert: {
           expires_at?: string
           id?: string
@@ -38,21 +39,22 @@ export type Database = {
       messages: {
         Row: {
           created_at: string
-          data: Json
+          data: NonNullable<Json>
           id: string
           thread_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
-          data: Json
+          data: NonNullable<Json>
           id?: string
           thread_id: string
           user_id: string
         }
         Update: {
           created_at?: string
-          data?: Json
+          data?: NonNullable<Json>
           id?: string
           thread_id?: string
           user_id?: string
@@ -74,6 +76,7 @@ export type Database = {
           display_name: string | null
           id: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -90,21 +93,22 @@ export type Database = {
       }
       published_web_projects: {
         Row: {
-          files: Json
+          files: NonNullable<Json>
           id: string
           published_at: string
           slug: string
           title: string
         }
+        ComputedFields: never
         Insert: {
-          files: Json
+          files: NonNullable<Json>
           id: string
           published_at?: string
           slug: string
           title: string
         }
         Update: {
-          files?: Json
+          files?: NonNullable<Json>
           id?: string
           published_at?: string
           slug?: string
@@ -128,6 +132,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -150,6 +155,7 @@ export type Database = {
           forgotten_before: string | null
           visitor_id: string
         }
+        ComputedFields: never
         Insert: {
           excluded_ids?: string[]
           forgotten_before?: string | null
@@ -169,6 +175,7 @@ export type Database = {
           visited_at: string
           visitor_id: string
         }
+        ComputedFields: never
         Insert: {
           liked?: boolean
           project_id: string
@@ -198,6 +205,7 @@ export type Database = {
           project_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           encrypted_value: string
           name: string
@@ -222,13 +230,13 @@ export type Database = {
       }
       web_projects: {
         Row: {
-          answers: Json
+          answers: NonNullable<Json>
           approved: boolean
           brief: string
           created_at: string
-          files: Json
+          files: NonNullable<Json>
           id: string
-          questions: Json
+          questions: NonNullable<Json>
           repair_count: number
           revision: number
           thread_id: string
@@ -236,14 +244,15 @@ export type Database = {
           updated_at: string
           visitor_id: string
         }
+        ComputedFields: never
         Insert: {
-          answers?: Json
+          answers?: NonNullable<Json>
           approved?: boolean
           brief: string
           created_at?: string
-          files?: Json
+          files?: NonNullable<Json>
           id?: string
-          questions?: Json
+          questions?: NonNullable<Json>
           repair_count?: number
           revision?: number
           thread_id: string
@@ -252,13 +261,13 @@ export type Database = {
           visitor_id: string
         }
         Update: {
-          answers?: Json
+          answers?: NonNullable<Json>
           approved?: boolean
           brief?: string
           created_at?: string
-          files?: Json
+          files?: NonNullable<Json>
           id?: string
-          questions?: Json
+          questions?: NonNullable<Json>
           repair_count?: number
           revision?: number
           thread_id?: string
@@ -274,7 +283,7 @@ export type Database = {
     }
     Functions: {
       public_web_project_counts: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           likes: number
           project_id: string

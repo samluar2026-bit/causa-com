@@ -321,8 +321,8 @@ export function ChatWindow({
           <Button type="button" size="sm" variant={imageTask === "phone" ? "default" : "outline"} aria-pressed={imageTask === "phone"} onClick={() => setImageTask(v => v === "phone" ? null : "phone")} className="shrink-0 whitespace-nowrap rounded-full px-3 text-xs"><ScanText className="mr-1 size-3.5" />Revisar celular</Button>
           <Button type="button" size="sm" variant={imageTask === "food" ? "default" : "outline"} aria-pressed={imageTask === "food"} onClick={() => setImageTask(v => v === "food" ? null : "food")} className="shrink-0 whitespace-nowrap rounded-full px-3 text-xs"><ScanText className="mr-1 size-3.5" />Revisar alimento</Button>
           <Button type="button" size="sm" variant={imageTask === "qr" ? "default" : "outline"} aria-pressed={imageTask === "qr"} onClick={() => setImageTask(v => v === "qr" ? null : "qr")} className="shrink-0 whitespace-nowrap rounded-full px-3 text-xs"><ScanText className="mr-1 size-3.5" />Analizar QR</Button>
-          {imageTask && <span className="self-center text-xs text-muted-foreground">Adjunta una foto o PDF y envíalo.</span>}
         </div>
+        {imageTask && <p role="status" className="mb-2 px-1 text-xs text-muted-foreground">Adjunta una foto o PDF y envíalo. 📎</p>}
         <PromptInput
           onSubmit={handleSubmit}
           accept="image/*,application/pdf,text/html,.html,.htm,.js,.css,.txt,.json"

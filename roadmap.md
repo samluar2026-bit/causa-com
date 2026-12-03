@@ -21,5 +21,5 @@
 - [x] Honest/direct answers, serious-source news checks, link-following navigation, bug-free game states, 5s Canvas GIF loops.
 - [x] Potato tool icons with animation, "Razonando (1.4s)" timer, free system voice button, no hard text block (last 6 turns).
 - [ ] Causa.1.20 local WebGPU model (postponed by user).
-- [ ] Reposition chat modes and photo-tool controls for clear mobile and desktop use.
+- [x] Reposition chat modes and photo-tool controls for clear mobile and desktop use.
 - [ ] Continue the selected chat-tools group after the current control-layout fix.

@@ -21,6 +21,7 @@ import { projectPlanSchema, projectFileSchema } from '@/lib/web-project';
 import { selectChatContext, chatErrorMessage } from '@/lib/chat-context';
 import { authorizesWebsiteCreation } from '@/lib/website-intent';
 import { songSchema } from '@/lib/music';
+import { chatHelperInstructions } from '@/lib/chat-helpers';
 
 export const Route = createFileRoute("/api/chat")({
   server: { handlers: { POST: ({ request }) => handleChat(request) } },
@@ -40,14 +41,14 @@ async function handleChat(request: Request) {
     return new Response(JSON.stringify({ error: "AI not configured" }), { status: 500 });
   }
 
-  let body: { messages?: UIMessage[]; threadId?: string; mode?: string };
+  let body: { messages?: UIMessage[]; threadId?: string; mode?: string; translation?: string };
   try {
     body = await request.json();
   } catch {
     return new Response(JSON.stringify({ error: "Invalid body" }), { status: 400 });
   }
   const { messages, threadId } = body;
-  const mode = (["general", "study", "wellbeing", "health", "legal", "route"] as const).find(candidate => candidate === body.mode) ?? "general";
+  const mode = (["general", "study", "wellbeing", "health", "legal", "route", "translator"] as const).find(candidate => candidate === body.mode) ?? "general";
   if (!Array.isArray(messages) || !threadId) {
     return new Response(JSON.stringify({ error: "Missing messages or threadId" }), {
       status: 400,
@@ -130,7 +131,9 @@ async function handleChat(request: Request) {
     legal: "Modo Orientación legal: explica conceptos y opciones generales, prioriza fuentes oficiales peruanas cuando corresponda y aclara que no eres abogado ni das asesoría legal personalizada.",
     route: "Modo Causa Route: ayuda a planificar desplazamientos en Perú. Primero solicita los datos imprescindibles que falten, como punto de partida y destino, y si viaja a pie o en transporte público/privado. Para rutas, tarifas, horarios, desvíos o servicios actuales usa web_search y fuentes oficiales o del operador cuando estén disponibles; cita enlaces y fechas. Nunca inventes rutas, paraderos, tarifas ni horarios. Distingue información confirmada de estimaciones y avisa si no hay datos fiables. No afirmes tener GPS en vivo, ubicación exacta, seguimiento ni integración con buses/combis. Da consejos generales de seguridad vial y recomienda que un menor coordine el viaje con un adulto responsable; no sugieras subir a vehículos informales o compartir datos personales con desconocidos.",
   };
-  const system = SYSTEM_PROMPT + `\n\nModo activo: ${modeInstructions[mode]}` + `\n\nFecha y hora actual en Perú (America/Lima): ${limaDateTime}. Usa este dato para fechas relativas; no lo inventes.` + "\n\nDespués de usar cualquier herramienta, SIEMPRE escribe una respuesta final al usuario explicando el resultado. Si la herramienta devolvió un error, explícalo con palabras simples." +
+  const latestText = [...messages].reverse().find(m => m.role === 'user')?.parts.filter(p => p.type === 'text').map(p => p.text).join('\n') ?? '';
+  const helperInstructions = chatHelperInstructions(mode, body.translation, latestText);
+  const system = SYSTEM_PROMPT + `\n\nModo activo: ${modeInstructions[mode] ?? 'Traductor caleta.'}` + (helperInstructions ? `\n\n${helperInstructions}` : '') + `\n\nFecha y hora actual en Perú (America/Lima): ${limaDateTime}. Usa este dato para fechas relativas; no lo inventes.` + "\n\nDespués de usar cualquier herramienta, SIEMPRE escribe una respuesta final al usuario explicando el resultado. Si la herramienta devolvió un error, explícalo con palabras simples." +
     (context.shortened ? "\nSe omitieron turnos antiguos para mantener el pedido manejable; no afirmes recordar detalles ausentes. Lee el proyecto con read_website antes de continuar una web." : "") +
     (memory ? `\n\nMemoria (conversaciones anteriores de este usuario; úsala para recordar sus datos y preferencias):\n${memory}` : "");
 

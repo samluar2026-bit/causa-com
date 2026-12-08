@@ -1,4 +1,5 @@
 # Tasks
+- [ ] Add and verify Traductor caleta (formal/simple) and contextual travel packing advice.
 - [ ] Make news verification seek and read serious sources instead of relying only on social networks; verify with a real conversation.
 - [ ] Create websites directly from an explicit request without design questions; keep publication private until requested.
 - [ ] Add soft progressive writing effects to live Causa answers.

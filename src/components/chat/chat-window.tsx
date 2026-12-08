@@ -34,8 +34,9 @@ import type { Song } from "@/lib/music";
 import { WebProjectCard } from "./web-project-card";
 import { Button } from "@/components/ui/button";
 import { Paperclip } from "lucide-react";
+import { translationDirection, type TranslationDirection } from '@/lib/chat-helpers';
 
-type ChatMode = "general" | "study" | "wellbeing" | "health" | "legal" | "route";
+type ChatMode = "general" | "study" | "wellbeing" | "health" | "legal" | "route" | "translator";
 const CHAT_MODES: { id: ChatMode; label: string }[] = [
   { id: "general", label: "General" },
   { id: "study", label: "Estudio" },
@@ -43,6 +44,7 @@ const CHAT_MODES: { id: ChatMode; label: string }[] = [
   { id: "health", label: "Salud informativa" },
   { id: "legal", label: "Orientación legal" },
   { id: "route", label: "Causa Route" },
+  { id: "translator", label: "Traductor caleta" },
 ];
 
 const SUGGESTIONS = [
@@ -91,9 +93,10 @@ export function ChatWindow({
 }) {
   const token = "";
   const [mode, setMode] = useState<ChatMode>("general");
+  const [translation, setTranslation] = useState<TranslationDirection>('formal');
   const [imageTask, setImageTask] = useState<"expenses" | "notes" | "contract" | "phone" | "food" | "qr" | null>(null);
   const queryClient = useQueryClient();
-  const transport = useMemo(() => new DefaultChatTransport({ api: "/api/chat", body: { threadId, mode } }), [threadId, mode]);
+  const transport = useMemo(() => new DefaultChatTransport({ api: "/api/chat", body: { threadId, mode, translation } }), [threadId, mode, translation]);
 
   const { messages, sendMessage, status, stop, error, regenerate } = useChat({
     id: threadId,
@@ -314,6 +317,9 @@ export function ChatWindow({
             </Button>
           ))}
         </div>
+        {mode === 'translator' && <div role="group" aria-label="Tipo de traducción" className="mb-2 flex gap-2">
+          {([{ id: 'formal', label: 'Para jefe/profe' }, { id: 'simple', label: 'En sencillo' }] as const).map(item => <Button key={item.id} type="button" size="sm" variant={translation === item.id ? 'default' : 'outline'} aria-pressed={translation === item.id} onClick={() => setTranslation(translationDirection(item.id))} className="text-xs">{item.label}</Button>)}
+        </div>}
         <div role="group" className="mb-2 flex w-full flex-nowrap gap-1.5 overflow-x-auto overscroll-x-contain pb-1" aria-label="Herramientas de imagen">
           <Button type="button" size="sm" variant={imageTask === "expenses" ? "default" : "outline"} aria-pressed={imageTask === "expenses"} onClick={() => setImageTask(v => v === "expenses" ? null : "expenses")} className="shrink-0 whitespace-nowrap rounded-full px-3 text-xs"><ReceiptText className="mr-1 size-3.5" />Cuadre de gastos</Button>
           <Button type="button" size="sm" variant={imageTask === "notes" ? "default" : "outline"} aria-pressed={imageTask === "notes"} onClick={() => setImageTask(v => v === "notes" ? null : "notes")} className="shrink-0 whitespace-nowrap rounded-full px-3 text-xs"><ScanText className="mr-1 size-3.5" />Leer notas</Button>
@@ -336,7 +342,7 @@ export function ChatWindow({
           <PromptInputTextarea
             ref={textareaRef}
             autoFocus
-            placeholder="Escríbele a Causa…"
+            placeholder={mode === 'translator' ? 'Pega el texto que quieres transformar…' : 'Escríbele a Causa…'}
             className="min-h-14"
           />
           <PromptInputFooter className="justify-between">
